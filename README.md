@@ -26,6 +26,16 @@ The fixture contains three plays from one artist and album. Two plays have a can
 | 2 | Invalid command or arguments. Usage is written to standard error. |
 | 130 | Import or inventory was cancelled. |
 
+## Run a test project
+
+The solution runs all three TUnit projects. To run one suite, use its directory under `tests/`, for example `dotnet test --project tests/LastFmNormalizer.Core.Tests.Unit`.
+
+| Project | Coverage |
+|---|---|
+| `LastFmNormalizer.Core.Tests.Unit` | In-memory inventory rules, MBID coverage, conflicts and duplicates |
+| `LastFmNormalizer.Core.Tests.Integration` | File, directory and ZIP imports, diagnostics and fixture-based inventory |
+| `LastFmNormalizer.Cli.Tests.Functional` | In-process command parsing, help, JSON output, exit codes and cancellation |
+
 ## Goals
 
 - Import compact Last.fm scrobble exports without changing source events.

@@ -1,18 +1,35 @@
 using System.Text.Json;
-using LastFmNormalizer.Cli;
+using AutoFixture;
+using Spectre.Console;
 
-namespace LastFmNormalizer.Tests;
+namespace LastFmNormalizer.Cli.Tests.Functional;
 
-public sealed class CommandTests
+public sealed class CommandTests : IDisposable
 {
+    private readonly StringWriter output = new();
+    private readonly StringWriter errors = new();
+    private readonly InventoryCommand command;
+
+    public CommandTests()
+    {
+        var fixture = new Fixture();
+        fixture.Inject(AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(output) }));
+        fixture.Inject<TextWriter>(errors);
+        command = fixture.Create<InventoryCommand>();
+    }
+
+    public void Dispose()
+    {
+        output.Dispose();
+        errors.Dispose();
+    }
+
     [Test]
     [Arguments("--help")]
     [Arguments("-h")]
     public async Task Root_help_lists_the_inventory_command(string helpOption)
     {
-        using var output = new StringWriter();
-        using var errors = new StringWriter();
-        var code = await InventoryCommand.RunAsync([helpOption], output, errors);
+        var code = await command.RunAsync([helpOption]);
 
         await Assert.That(code).IsEqualTo(0);
         await Assert.That(output.ToString()).Contains("inventory");
@@ -22,9 +39,7 @@ public sealed class CommandTests
     [Test]
     public async Task Inventory_help_describes_the_input_without_attempting_an_import()
     {
-        using var output = new StringWriter();
-        using var errors = new StringWriter();
-        var code = await InventoryCommand.RunAsync(["inventory", "--help"], output, errors);
+        var code = await command.RunAsync(["inventory", "--help"]);
 
         await Assert.That(code).IsEqualTo(0);
         await Assert.That(output.ToString()).Contains("<input>");
@@ -34,15 +49,15 @@ public sealed class CommandTests
 
     [Test]
     [Arguments()]
+    [Arguments("enrich")]
+    [Arguments("inventory")]
     [Arguments("inventory", " ")]
     [Arguments("inventory", "plays.json", "extra")]
     [Arguments("inventory", "plays.json", "--unknown")]
     [Arguments("inventory", "plays.json", "--", "extra")]
     public async Task Invalid_arguments_leave_stdout_empty(params string[] args)
     {
-        using var output = new StringWriter();
-        using var errors = new StringWriter();
-        var code = await InventoryCommand.RunAsync(args, output, errors);
+        var code = await command.RunAsync(args);
 
         await Assert.That(code).IsEqualTo(2);
         await Assert.That(errors.ToString()).Contains("inventory");
@@ -53,8 +68,6 @@ public sealed class CommandTests
     public async Task Inventory_emits_a_versioned_json_report_for_the_fixture()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "scrobbles.json");
-        using var output = new StringWriter();
-        using var errors = new StringWriter();
         var code = await InventoryCommand.RunAsync(["inventory", path], output, errors);
 
         await Assert.That(code).IsEqualTo(0);
@@ -74,9 +87,7 @@ public sealed class CommandTests
         try
         {
             await File.WriteAllTextAsync(path, """[null,{"timestamp":5,"artist":"Duo","track":"Echo","album":""}]""");
-            using var output = new StringWriter();
-            using var errors = new StringWriter();
-            var code = await InventoryCommand.RunAsync(["inventory", path], output, errors);
+            var code = await command.RunAsync(["inventory", path]);
             await Assert.That(code).IsEqualTo(1);
             using var json = JsonDocument.Parse(output.ToString());
             var report = json.RootElement;
@@ -93,9 +104,8 @@ public sealed class CommandTests
     [Test]
     public async Task Missing_input_path_returns_source_diagnostic()
     {
-        using var output = new StringWriter();
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(), "missing.json");
-        var code = await InventoryCommand.RunAsync(["inventory", path], output, TextWriter.Null);
+        var code = await command.RunAsync(["inventory", path]);
         await Assert.That(code).IsEqualTo(1);
         using var json = JsonDocument.Parse(output.ToString());
         var diagnostic = json.RootElement.GetProperty("diagnostics")[0];
@@ -104,23 +114,9 @@ public sealed class CommandTests
     }
 
     [Test]
-    [Arguments("enrich")]
-    [Arguments("inventory")]
-    public async Task Invalid_invocation_prints_usage_and_returns_usage_exit_code(string argument)
-    {
-        using var errors = new StringWriter();
-        using var output = new StringWriter();
-        await Assert.That(await InventoryCommand.RunAsync([argument], output, errors)).IsEqualTo(2);
-        await Assert.That(errors.ToString()).Contains("inventory");
-        await Assert.That(output.ToString()).IsEmpty();
-    }
-
-    [Test]
     public async Task Cancelled_inventory_returns_interrupt_exit_code()
     {
-        using var output = new StringWriter();
-        var code = await InventoryCommand.RunAsync(["inventory", "sample.json"], output, TextWriter.Null,
-            new CancellationToken(canceled: true));
+        var code = await command.RunAsync(["inventory", "sample.json"], new CancellationToken(canceled: true));
         await Assert.That(code).IsEqualTo(130);
         await Assert.That(output.ToString()).IsEmpty();
     }

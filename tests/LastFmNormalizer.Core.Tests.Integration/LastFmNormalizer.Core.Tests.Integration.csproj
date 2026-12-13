@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/LastFmNormalizer.Core/LastFmNormalizer.Core.csproj" />
+    <None Include="../fixtures/scrobbles.json" Link="fixtures/scrobbles.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

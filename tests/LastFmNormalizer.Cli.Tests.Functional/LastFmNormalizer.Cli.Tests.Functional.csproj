@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="AutoFixture" Version="4.18.1" />
+    <ProjectReference Include="../../src/LastFmNormalizer.Cli/LastFmNormalizer.Cli.csproj" />
+    <None Include="../fixtures/scrobbles.json" Link="fixtures/scrobbles.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

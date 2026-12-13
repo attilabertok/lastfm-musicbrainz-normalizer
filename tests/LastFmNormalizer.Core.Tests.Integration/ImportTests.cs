@@ -1,9 +1,8 @@
 using System.IO.Compression;
 using System.Text;
-using LastFmNormalizer.Core;
 using TUnit.Assertions.Enums;
 
-namespace LastFmNormalizer.Tests;
+namespace LastFmNormalizer.Core.Tests.Integration;
 
 public sealed class ImportTests
 {
