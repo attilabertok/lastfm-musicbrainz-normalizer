@@ -1,6 +1,6 @@
 # Incremental roadmap
 
-1. Bootstrap the .NET 11 solution, NUnit tests, offline fixtures and CI. Implement import and inventory first. Establish reproducible tests and document CLI usage.
+1. Bootstrap the .NET 11 solution, TUnit tests, offline fixtures and CI. Implement import and inventory first. Establish reproducible tests and document CLI usage.
 2. Request planner, typed MusicBrainz client, global gate, backoff, SQLite cache, cancellation and offline/resume integration tests. Implement release lookup and track matching as first vertical slice.
 3. Recording fallback and conservative release/recording search, review workflow and manual mappings. Measure coverage and expose conflicts.
 4. Duration and release-date reports; year/artist/album summaries, known vs estimated metrics, deterministic machine-readable exports.

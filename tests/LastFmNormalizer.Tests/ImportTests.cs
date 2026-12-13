@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using LastFmNormalizer.Core;
-using NUnit.Framework;
+using TUnit.Assertions.Enums;
 
 namespace LastFmNormalizer.Tests;
 
@@ -10,23 +10,24 @@ public sealed class ImportTests
     private const string Play = """{"timestamp":0,"artist":" Duo ","album":"","track":"Echo","artistMbid":null,"trackMbid":"bad-id","albumMbid":""}""";
     private string folder = null!;
 
-    [SetUp]
+    [Before(Test)]
     public void CreateFolder() => folder = Directory.CreateTempSubdirectory("inventory-test-").FullName;
 
-    [TearDown]
+    [After(Test)]
     public void RemoveFolder() => Directory.Delete(folder, recursive: true);
 
-    [TestCase("null")]
-    [TestCase("{}")]
-    [TestCase("""{"timestamp":"123","artist":"Duo","album":"","track":"Echo"}""")]
-    [TestCase("""{"timestamp":253402300800,"artist":"Duo","album":"","track":"Echo"}""")]
-    [TestCase("""{"timestamp":1,"artist":"  ","album":"","track":"Echo"}""")]
-    [TestCase("""{"timestamp":1,"artist":"Duo","album":"","track":null}""")]
-    [TestCase("""{"timestamp":1,"artist":"Duo","track":"Echo"}""")]
-    [TestCase("""{"timestamp":1,"artist":"Duo","album":123,"track":"Echo"}""")]
-    [TestCase("""{"timestamp":1,"artist":"Duo","album":"","track":"Echo","albumMbid":123}""")]
-    [TestCase("""{"timestamp":1,"artist":"\uD800","album":"","track":"Echo"}""")]
-    [TestCase("""{"timestamp":1,"artist":"Duo","album":"","track":"Echo","track":"Second Echo"}""")]
+    [Test]
+    [Arguments("null")]
+    [Arguments("{}")]
+    [Arguments("""{"timestamp":"123","artist":"Duo","album":"","track":"Echo"}""")]
+    [Arguments("""{"timestamp":253402300800,"artist":"Duo","album":"","track":"Echo"}""")]
+    [Arguments("""{"timestamp":1,"artist":"  ","album":"","track":"Echo"}""")]
+    [Arguments("""{"timestamp":1,"artist":"Duo","album":"","track":null}""")]
+    [Arguments("""{"timestamp":1,"artist":"Duo","track":"Echo"}""")]
+    [Arguments("""{"timestamp":1,"artist":"Duo","album":123,"track":"Echo"}""")]
+    [Arguments("""{"timestamp":1,"artist":"Duo","album":"","track":"Echo","albumMbid":123}""")]
+    [Arguments("""{"timestamp":1,"artist":"\uD800","album":"","track":"Echo"}""")]
+    [Arguments("""{"timestamp":1,"artist":"Duo","album":"","track":"Echo","track":"Second Echo"}""")]
     public async Task Bad_row_is_diagnosed_without_losing_neighboring_plays(string badRow)
     {
         var path = Path.Combine(folder, "sample.json");
@@ -34,11 +35,11 @@ public sealed class ImportTests
 
         var result = await InputLoader.ImportAsync(path);
 
-        Assert.That(result.Events.Select(e => e.RowNumber), Is.EqualTo(new[] { 1, 3 }));
-        Assert.That(result.Events[0].Raw, Is.EqualTo(new Scrobble(0, " Duo ", "Echo", "", null, "bad-id", "")));
+        await Assert.That(result.Events.Select(e => e.RowNumber)).IsEquivalentTo(new[] { 1, 3 }, CollectionOrdering.Matching);
+        await Assert.That(result.Events[0].Raw).IsEqualTo(new Scrobble(0, " Duo ", "Echo", "", null, "bad-id", ""));
         var diagnostic = result.Diagnostics.Single();
-        Assert.That((diagnostic.Source, diagnostic.RowNumber), Is.EqualTo(("sample.json", 2)));
-        Assert.That(result.Sources.Single().InvalidRows, Is.EqualTo(1));
+        await Assert.That((diagnostic.Source, diagnostic.RowNumber)).IsEqualTo(("sample.json", 2));
+        await Assert.That(result.Sources.Single().InvalidRows).IsEqualTo(1);
     }
 
     [Test]
@@ -52,8 +53,8 @@ public sealed class ImportTests
 
         var result = await InputLoader.ImportAsync(path);
 
-        Assert.That(result.Diagnostics.Select(d => d.RowNumber), Is.EqualTo(new[] { 2 }));
-        Assert.That(result.Events.Select(e => e.RowNumber), Is.EqualTo(new[] { 1, 3 }));
+        await Assert.That(result.Diagnostics.Select(d => d.RowNumber)).IsEquivalentTo(new int?[] { 2 }, CollectionOrdering.Matching);
+        await Assert.That(result.Events.Select(e => e.RowNumber)).IsEquivalentTo(new[] { 1, 3 }, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -68,9 +69,9 @@ public sealed class ImportTests
 
         var result = await InputLoader.ImportAsync(folder);
 
-        Assert.That(result.Events.Select(e => e.Source), Is.EqualTo(new[] { "a.json", "z.JSON" }));
-        Assert.That(result.Sources.Select(s => s.Source), Is.EqualTo(new[] { "a.json", "broken.json", "empty.json", "wrong.json", "z.JSON" }));
-        Assert.That(result.Diagnostics.Select(d => (d.Source, d.RowNumber)), Is.EqualTo(new[] { ("broken.json", (int?)null), ("wrong.json", (int?)null) }));
+        await Assert.That(result.Events.Select(e => e.Source)).IsEquivalentTo(new[] { "a.json", "z.JSON" }, CollectionOrdering.Matching);
+        await Assert.That(result.Sources.Select(s => s.Source)).IsEquivalentTo(new[] { "a.json", "broken.json", "empty.json", "wrong.json", "z.JSON" }, CollectionOrdering.Matching);
+        await Assert.That(result.Diagnostics.Select(d => (d.Source, d.RowNumber))).IsEquivalentTo(new[] { ("broken.json", (int?)null), ("wrong.json", (int?)null) }, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -89,9 +90,9 @@ public sealed class ImportTests
 
         var result = await InputLoader.ImportAsync(path);
 
-        Assert.That(result.Events.Select(e => (e.Source, e.RowNumber)), Is.EqualTo(new[] {
-            ("exports.zip!/../same.json", 1), ("exports.zip!/z/same.JSON", 1) }));
-        Assert.That(Directory.GetFiles(folder, "*", SearchOption.AllDirectories), Is.EqualTo(new[] { path }));
+        await Assert.That(result.Events.Select(e => (e.Source, e.RowNumber))).IsEquivalentTo(new[] {
+            ("exports.zip!/../same.json", 1), ("exports.zip!/z/same.JSON", 1) }, CollectionOrdering.Matching);
+        await Assert.That(Directory.GetFiles(folder, "*", SearchOption.AllDirectories)).IsEquivalentTo(new[] { path }, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -107,24 +108,24 @@ public sealed class ImportTests
             }
         }
         var result = await InputLoader.ImportAsync(path);
-        Assert.That(result.Events.Select(e => e.Source), Is.EqualTo(new[] { "exports.zip!1/plays.json", "exports.zip!2/plays.json" }));
-        Assert.That(result.Diagnostics, Is.Empty);
+        await Assert.That(result.Events.Select(e => e.Source)).IsEquivalentTo(new[] { "exports.zip!1/plays.json", "exports.zip!2/plays.json" }, CollectionOrdering.Matching);
+        await Assert.That(result.Diagnostics).IsEmpty();
     }
 
     [Test]
     public async Task Empty_export_and_folder_without_exports_are_distinguishable()
     {
-        Assert.That((await InputLoader.ImportAsync(folder)).Diagnostics, Is.Not.Empty);
+        await Assert.That((await InputLoader.ImportAsync(folder)).Diagnostics).IsNotEmpty();
         await File.WriteAllTextAsync(Path.Combine(folder, "empty.json"), "[]");
         var result = await InputLoader.ImportAsync(folder);
-        Assert.That(result.Sources.Single().AcceptedRows, Is.Zero);
-        Assert.That(result.Diagnostics, Is.Empty);
+        await Assert.That(result.Sources.Single().AcceptedRows).IsEqualTo(0);
+        await Assert.That(result.Diagnostics).IsEmpty();
     }
 
     [Test]
-    public void Cancelled_import_stops_before_reading_sources()
+    public async Task Cancelled_import_stops_before_reading_sources()
     {
-        Assert.CatchAsync<OperationCanceledException>(async () =>
-            await InputLoader.ImportAsync(folder, new CancellationToken(canceled: true)));
+        await Assert.That(() => InputLoader.ImportAsync(folder, new CancellationToken(canceled: true)))
+            .Throws<OperationCanceledException>();
     }
 }
