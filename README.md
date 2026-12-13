@@ -15,3 +15,7 @@ Status: initial specification, not yet a working normalizer.
 Read [AGENTS.md](AGENTS.md), [requirements](docs/requirements.md), [architecture](docs/architecture.md), [MusicBrainz policy](docs/musicbrainz-policy.md), and [roadmap](docs/roadmap.md) before implementation.
 
 Only synthetic fixtures belong in this repository. Keep real exports, credentials, caches, personal historical ledgers and reports outside Git. See [data contract](docs/data-contract.md).
+
+## Development tracking
+
+See the [feature ledger](docs/feature-ledger.md) for ticket IDs, current statuses, dependencies and verification evidence. The roadmap remains the delivery sequence; the ledger is the manually maintained status overview.

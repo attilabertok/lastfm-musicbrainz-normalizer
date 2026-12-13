@@ -8,3 +8,7 @@
 - Do not mutate source events or silently merge ambiguous identities. Record matching evidence and distinguish facts, estimates, and user overrides. Preserve unknown data as unknown.
 - No live API calls in default tests or CI. Use synthetic HTTP responses and an injectable TimeProvider; live smoke tests require explicit opt-in.
 - Work in incremental, reviewable changes. Update docs for behavior changes. Do not invent completion, test results or metadata.
+
+## Feature tracking
+
+Consult [docs/feature-ledger.md](docs/feature-ledger.md) before planning or implementing work. Add or update the relevant stable ID, status and review date when work is planned, starts, becomes blocked or completes. Link the plan and verification evidence; mark Complete only after acceptance checks are verified. Preserve unrelated entries and keep detailed checklists in the plan or issue. Include the ledger update with the corresponding change; no personal data in the public ledger.
