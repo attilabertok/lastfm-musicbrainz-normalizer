@@ -35,13 +35,19 @@ and are never recycled. Use LMF for features, LMB for bugs and LMT for tasks.
 | LMT-004: CLI usage and milestone acceptance record | Planned | [Roadmap](roadmap.md) · [Data contract](data-contract.md) | M1. Document import/inventory CLI usage and verify M1 acceptance checks. Extend documentation as subsequent milestones ship. |
 | LMT-005: Metadata workload measurement | Planned | [Roadmap](roadmap.md) · [API policy](musicbrainz-policy.md) | M6. Measure cache hits, calls, runtime and unresolved coverage on authorized local data; share only synthetic or explicitly approved non-personal evidence publicly. |
 
+| LMT-006: Adopt Bogus and AutoFixture in existing tests | Planned | [Task](tasks/LMT-006.md) · [Test data conventions](development-conventions.md#fixtures-and-generated-data) | Audit the current checkout, verify TUnit compatibility, and refactor arbitrary data and SUT/test-object construction where appropriate. Existing Codex changes not yet visible on main. |
+| LMT-007: Separate test projects by production subject and test level | Planned | [Task](tasks/LMT-007.md) · [Test taxonomy](development-conventions.md#taxonomy) | Audit the current checkout and establish the 1:N project layout for populated levels only; verify discovery and behavior preservation. Existing Codex changes not yet visible on main. |
+
 No bugs are recorded at initialization. Add each reported bug to this section
 using a new LMB ID and link its dedicated record.
 
 **Recommended order:** M1 (LMT-001, LMT-002, LMF-001, LMF-002, LMT-003,
 LMT-004), then M2 (LMF-003–006), M3 (LMF-007–008), M4 (LMF-009–011),
 M5 (LMF-012), and M6 (LMT-005; LMF-013 only if justified). Within a
-milestone, work can overlap where dependencies allow. Start with M1; do not
+milestone, work can overlap where dependencies allow. Apply LMT-007 and
+LMT-006 to existing tests before M1 acceptance (or in the next maintenance
+slice if M1 is already implemented locally); classify/split first, then refactor
+fixture construction. Coordinate with LMT-002–003 and avoid duplicating work. Start with M1; do not
 make live MusicBrainz requests in that milestone.
 
 ## Statuses
