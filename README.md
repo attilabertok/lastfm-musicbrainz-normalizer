@@ -1,0 +1,17 @@
+# Last.fm MusicBrainz Normalizer
+
+A local-first .NET CLI for enriching Last.fm listening history with MusicBrainz metadata, resolving recording identities, release dates and track durations, and producing reproducible listening statistics.
+
+Status: initial specification, not yet a working normalizer.
+
+## Goals
+
+- Import compact Last.fm scrobble exports without changing source events.
+- Resolve albums, recordings and release-specific tracks using MusicBrainz.
+- Cache metadata locally and resume interrupted enrichment.
+- Report nominal listening duration, coverage and unresolved matches.
+- Support independent, opt-in historical correction inputs without embedding personal data or assumptions.
+
+Read [AGENTS.md](AGENTS.md), [requirements](docs/requirements.md), [architecture](docs/architecture.md), [MusicBrainz policy](docs/musicbrainz-policy.md), and [roadmap](docs/roadmap.md) before implementation.
+
+Only synthetic fixtures belong in this repository. Keep real exports, credentials, caches, personal historical ledgers and reports outside Git. See [data contract](docs/data-contract.md).
