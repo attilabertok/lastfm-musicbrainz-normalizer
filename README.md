@@ -2,7 +2,28 @@
 
 A local-first .NET CLI for enriching Last.fm listening history with MusicBrainz metadata, resolving recording identities, release dates and track durations, and producing reproducible listening statistics.
 
-Status: initial specification, not yet a working normalizer.
+Milestone 1 provides offline scrobble import and a JSON inventory of the MusicBrainz IDs supplied in an export. Metadata enrichment and listening-duration reports are planned.
+
+## Run the inventory
+
+From the repository root, use a .NET SDK that supports .NET 8 and the .NET 8 runtime.
+
+```sh
+dotnet build LastFmNormalizer.sln
+dotnet test LastFmNormalizer.sln
+dotnet run --project src/LastFmNormalizer.Cli -- inventory tests/fixtures/scrobbles.json
+```
+
+Replace the fixture path with a UTF-8 JSON file, a directory containing JSON exports, or a ZIP archive. The command writes JSON to standard output. To save an inventory, redirect it to a local file outside your input directory.
+
+The fixture contains three plays from one artist and album. Two plays have a candidate recording MBID. Both use the same track key, giving recording-ID coverage of **2/3 plays** and **1/2 track keys**.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | All sources and rows imported. The report can still contain missing, invalid or conflicting IDs. |
+| 1 | Import diagnostics are present. Read `diagnostics` and use the accepted-row counts to interpret the partial inventory. |
+| 2 | Invalid command or arguments. Usage is written to standard error. |
+| 130 | Import or inventory was cancelled. |
 
 ## Goals
 
