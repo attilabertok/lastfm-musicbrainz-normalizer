@@ -6,6 +6,50 @@ namespace LastFmNormalizer.Tests;
 public sealed class CommandTests
 {
     [Test]
+    [Arguments("--help")]
+    [Arguments("-h")]
+    public async Task Root_help_lists_the_inventory_command(string helpOption)
+    {
+        using var output = new StringWriter();
+        using var errors = new StringWriter();
+        var code = await InventoryCommand.RunAsync([helpOption], output, errors);
+
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(output.ToString()).Contains("inventory");
+        await Assert.That(errors.ToString()).IsEmpty();
+    }
+
+    [Test]
+    public async Task Inventory_help_describes_the_input_without_attempting_an_import()
+    {
+        using var output = new StringWriter();
+        using var errors = new StringWriter();
+        var code = await InventoryCommand.RunAsync(["inventory", "--help"], output, errors);
+
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(output.ToString()).Contains("<input>");
+        await Assert.That(output.ToString()).Contains("ZIP");
+        await Assert.That(errors.ToString()).IsEmpty();
+    }
+
+    [Test]
+    [Arguments()]
+    [Arguments("inventory", " ")]
+    [Arguments("inventory", "plays.json", "extra")]
+    [Arguments("inventory", "plays.json", "--unknown")]
+    [Arguments("inventory", "plays.json", "--", "extra")]
+    public async Task Invalid_arguments_leave_stdout_empty(params string[] args)
+    {
+        using var output = new StringWriter();
+        using var errors = new StringWriter();
+        var code = await InventoryCommand.RunAsync(args, output, errors);
+
+        await Assert.That(code).IsEqualTo(2);
+        await Assert.That(errors.ToString()).Contains("inventory");
+        await Assert.That(output.ToString()).IsEmpty();
+    }
+
+    [Test]
     public async Task Inventory_emits_a_versioned_json_report_for_the_fixture()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "scrobbles.json");

@@ -11,6 +11,7 @@ Install the .NET 11 SDK, then run these commands from the repository root.
 ```sh
 dotnet build LastFmNormalizer.sln
 dotnet test --solution LastFmNormalizer.sln
+dotnet run --project src/LastFmNormalizer.Cli -- inventory --help
 dotnet run --project src/LastFmNormalizer.Cli -- inventory tests/fixtures/scrobbles.json
 ```
 
