@@ -1,0 +1,42 @@
+# Requirements and specification by example
+
+## Scope
+
+Build an offline-capable CLI for metadata enrichment, then duration-weighted analysis. Historical repair is a separate opt-in input or extension; the normalizer must never automatically delete or backdate plays. Initially support existing compact JSON exports, not a mandatory new Last.fm fetcher.
+
+## Functional requirements
+
+| ID | Behavior |
+|---|---|
+| R1 | Import a file, directory of exports or ZIP; validate schema, preserve raw strings, timestamps, optional MBIDs and source provenance. Report invalid rows; never discard silently. |
+| R2 | Produce inventory of scrobble occurrences, distinct artist/album/title keys, distinct valid GUIDs, conflicts and missing IDs. Distinguish row vs unique-entity coverage. |
+| R3 | Plan album-first requests and deduplicate exact lookups across files/runs. Validate entity type, artist, album and track evidence. |
+| R4 | Resolve remaining recordings by ID, then conservative text search; ambiguous or conflicting matches are reviewable, not silently accepted. |
+| R5 | Persist metadata, lookup status, evidence, user overrides and checkpoints locally. Resume without repeating successful work. |
+| R6 | Compute nominal listening duration using release track length when verified, otherwise verified recording length; exclude unresolved lengths from known sum and report coverage. |
+| R7 | Preserve release-specific and release-group earliest dates with precision; do not infer actual listening date from release date. |
+| R8 | Export machine-readable reports with inputs, version, settings, counts, errors, match and duration coverage; group by configured time zone/year, artist, album or track. |
+| R9 | Support offline/cache-only run and dry-run request planning. Report unresolved data without contacting service in offline mode. |
+| R10 | Support optional external mappings/adjustments through documented versioned contracts. Raw and adjusted statistics stay separate; adjustments are auditable. |
+
+## Nonfunctional requirements
+
+- One in-flight MusicBrainz request, at least 1.2 seconds between starts, including retries. Honor server backoff.
+- Graceful cancellation, durable progress and bounded retries; no endless loops.
+- Default tests offline, no credentials required for MusicBrainz public metadata.
+- Local personal data stays out of Git and logs; send only necessary metadata to MusicBrainz. Use invariant serialization and explicit time zone.
+
+## Acceptance examples for first milestone
+
+| Given | When | Then |
+|---|---|---|
+| Three plays of one track, two of another, same release ID | Plan requests | Five raw events, two track keys, one release request |
+| Release track has 240000 ms; same recording has 245000 ms | Resolve verified track | Use 240000 ms, record source as release track |
+| Two plays of a 240000 ms track, one unknown | Aggregate | 480000 ms known, coverage 2/3; unknown is not a zero-duration play |
+| Two releases with identical titles and incompatible artist IDs | Resolve | Conflict remains unresolved pending review |
+| Cached release response and interrupted previous run | Resume | No new request for that successful cached response |
+| 503 then success | Retry | Shared gate and backoff apply; retry count is bounded |
+| 404, malformed GUID, or missing length | Enrich | Distinct diagnostic outcomes; no fabricated metadata |
+| A year-only release date | Import metadata | Preserve year precision; do not invent January 1 |
+| A track title differs by case, or contains a meaningful live/remix suffix | Match | Normalize comparison conservatively, preserve original; never erase version distinction |
+| Two identical events in overlapping exports | Import | Report potential duplicate; no automatic deletion without explicit policy |

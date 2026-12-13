@@ -1,0 +1,29 @@
+[
+  {
+    "timestamp": 1704067200,
+    "artist": "Synthetic Ensemble",
+    "track": "First Movement",
+    "album": "Example Suite",
+    "artistMbid": "11111111-1111-4111-8111-111111111111",
+    "trackMbid": "22222222-2222-4222-8222-222222222222",
+    "albumMbid": "33333333-3333-4333-8333-333333333333"
+  },
+  {
+    "timestamp": 1704067440,
+    "artist": "Synthetic Ensemble",
+    "track": "First Movement",
+    "album": "Example Suite",
+    "artistMbid": "11111111-1111-4111-8111-111111111111",
+    "trackMbid": "22222222-2222-4222-8222-222222222222",
+    "albumMbid": "33333333-3333-4333-8333-333333333333"
+  },
+  {
+    "timestamp": 1704067680,
+    "artist": "Synthetic Ensemble",
+    "track": "Second Movement",
+    "album": "Example Suite",
+    "artistMbid": null,
+    "trackMbid": null,
+    "albumMbid": "33333333-3333-4333-8333-333333333333"
+  }
+]
