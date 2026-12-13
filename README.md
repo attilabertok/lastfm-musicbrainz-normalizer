@@ -19,3 +19,7 @@ Only synthetic fixtures belong in this repository. Keep real exports, credential
 ## Development tracking
 
 See the [feature ledger](docs/feature-ledger.md) for ticket IDs, current statuses, dependencies and verification evidence. The roadmap remains the delivery sequence; the ledger is the manually maintained status overview.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [development conventions](docs/development-conventions.md). The project targets .NET 8 initially and uses TUnit for new tests. Build/test entry points and exact package versions will be verified during M1.

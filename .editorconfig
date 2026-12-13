@@ -1,0 +1,38 @@
+root = true
+
+[*]
+end_of_line = lf
+insert_final_newline = true
+
+[*.{bat,cmd}]
+end_of_line = crlf
+
+[*.cs]
+indent_style = space
+indent_size = 4
+csharp_style_namespace_declarations = file_scoped:warning
+# Keep using directives outside namespace declarations (SA1200).
+csharp_using_directive_placement = outside_namespace
+
+# Abstract classes and records end in Base.
+dotnet_naming_rule.abstract_types_end_in_base.symbols = abstract_types
+dotnet_naming_rule.abstract_types_end_in_base.style = pascal_case_with_base_suffix
+dotnet_naming_rule.abstract_types_end_in_base.severity = warning
+dotnet_naming_symbols.abstract_types.applicable_kinds = class
+dotnet_naming_symbols.abstract_types.required_modifiers = abstract
+dotnet_naming_style.pascal_case_with_base_suffix.capitalization = pascal_case
+dotnet_naming_style.pascal_case_with_base_suffix.required_suffix = Base
+dotnet_diagnostic.IDE1006.severity = warning
+
+# Keep the StyleCop diagnostics affected by stylecop.json enabled explicitly.
+dotnet_diagnostic.SA0001.severity = none
+dotnet_diagnostic.SA1101.severity = none
+dotnet_diagnostic.SX1101.severity = warning
+dotnet_diagnostic.SA1200.severity = warning
+dotnet_diagnostic.SA1402.severity = warning
+dotnet_diagnostic.SA1518.severity = warning
+dotnet_diagnostic.SA1600.severity = none
+dotnet_diagnostic.SA1601.severity = none
+dotnet_diagnostic.SA1602.severity = none
+dotnet_diagnostic.SA1633.severity = none
+

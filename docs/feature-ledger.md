@@ -29,9 +29,9 @@ and are never recycled. Use LMF for features, LMB for bugs and LMT for tasks.
 
 | Item | Status | Record or evidence | Notes |
 | --- | --- | --- | --- |
-| LMT-001: Solution, CLI and project bootstrap | Planned | [Roadmap](roadmap.md) · [Architecture](architecture.md) | M1. A core project exists; solution, CLI composition and project layout remain to be verified/implemented. |
-| LMT-002: NUnit test infrastructure and synthetic fixtures | Planned | [Acceptance examples](requirements.md#acceptance-examples-for-first-milestone) · [Fixture](../tests/fixtures/scrobbles.json) | M1. Fixture exists; add runnable unit/integration tests, with no network in default suite. Acceptance examples for later features apply in their respective milestones. |
-| LMT-003: CI build and test validation | Planned | [Roadmap](roadmap.md) · [Agent instructions](../AGENTS.md) | M1. Establish reproducible build/test commands and CI; record SDK and actual results. |
+| LMT-001: Solution, CLI and project bootstrap | Planned | [Roadmap](roadmap.md) · [Architecture](architecture.md) | M1. A core project exists; solution, CLI composition, central package management, analyzers and root build layout remain to be verified/implemented. |
+| LMT-002: TUnit test infrastructure and synthetic fixtures | Planned | [Acceptance examples](requirements.md#acceptance-examples-for-first-milestone) · [Fixture](../tests/fixtures/scrobbles.json) · [Test conventions](development-conventions.md#testing) | M1. Fixture exists; add TUnit test projects by boundary, verify nested fixture discovery and runner compatibility, with no network in default suite. Acceptance examples for later features apply in their respective milestones. |
+| LMT-003: CI build and test validation | Planned | [Roadmap](roadmap.md) · [Agent instructions](../AGENTS.md) | M1. Establish reproducible build/test commands and CI with the Microsoft.Testing.Platform runner; record SDK, discovered/passed counts and actual results. |
 | LMT-004: CLI usage and milestone acceptance record | Planned | [Roadmap](roadmap.md) · [Data contract](data-contract.md) | M1. Document import/inventory CLI usage and verify M1 acceptance checks. Extend documentation as subsequent milestones ship. |
 | LMT-005: Metadata workload measurement | Planned | [Roadmap](roadmap.md) · [API policy](musicbrainz-policy.md) | M6. Measure cache hits, calls, runtime and unresolved coverage on authorized local data; share only synthetic or explicitly approved non-personal evidence publicly. |
 
