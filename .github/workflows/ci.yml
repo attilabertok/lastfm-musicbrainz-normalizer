@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/dotnet/sdk:8.0
+    container: mcr.microsoft.com/dotnet/sdk:11.0
     steps:
       - uses: actions/checkout@v4
       - run: dotnet restore LastFmNormalizer.sln

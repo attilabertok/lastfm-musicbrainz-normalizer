@@ -6,7 +6,7 @@ Milestone 1 provides offline scrobble import and a JSON inventory of the MusicBr
 
 ## Run the inventory
 
-From the repository root, use a .NET SDK that supports .NET 8 and the .NET 8 runtime.
+Install the .NET 11 SDK, then run these commands from the repository root.
 
 ```sh
 dotnet build LastFmNormalizer.sln
