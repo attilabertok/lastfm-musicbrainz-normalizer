@@ -63,11 +63,13 @@ The Release CLI produced these results using the documented commands, synthetic 
 | LMT-005: Metadata workload measurement | Planned | [Roadmap](roadmap.md) · [API policy](musicbrainz-policy.md) | M6. Measure cache hits, calls, runtime and unresolved coverage on authorized local data; share only synthetic or explicitly approved non-personal evidence publicly. |
 | LMT-006: Adopt Bogus and AutoFixture in existing tests | In progress | [Task and evidence](tasks/LMT-006.md) · [Test data conventions](development-conventions.md#fixtures-and-generated-data) | Seeded inventory data and injected CLI dependencies run under TUnit. LMT-001 centralized their versions. The remaining fixture audit is open. |
 | LMT-007: Separate test projects by production subject and test level | In progress | [Task and project map](tasks/LMT-007.md) · [Test taxonomy](development-conventions.md#taxonomy) | Three populated projects exist. Canonical Component and Acceptance names, category metadata and verification of case preservation remain open. |
+| LMT-008: StyleCop compliance and build-time code style enforcement | Planned | [Task](tasks/LMT-008.md) · [Coding conventions](development-conventions.md#coding-style-and-naming) | Remove the temporary file/rule severity downgrades introduced by LMT-001, preserve the approved global rule set, and verify build-time enforcement. |
+| LMT-009: Adopt unit test naming and member-specific fixture structure | Planned | [Task](tasks/LMT-009.md) · [Unit test conventions](development-conventions.md#unit-fixture-structure-and-naming) | Audit and refactor existing unit tests to the partial outer fixture and derived nested member groups; preserve TUnit discovery and behavior. Coordinate with LMT-007 and LMT-006. |
 
 No bugs are recorded at initialization. Add each reported bug to this section
 using a new LMB ID and link its dedicated record.
 
-M4 is the next delivery milestone and covers duration, release dates and aggregate reports (LMF-009–011). M5 covers historical adjustments. M6 starts with workload measurement before any decision on bulk data. For maintenance, classify the tests (LMT-007) before refactoring their fixtures (LMT-006).
+M4 is the next delivery milestone and covers duration, release dates and aggregate reports (LMF-009–011). M5 covers historical adjustments. M6 starts with workload measurement before any decision on bulk data. For maintenance, classify the tests (LMT-007) before refactoring their fixture structure (LMT-009) and data setup (LMT-006). Coordinate those slices with StyleCop cleanup (LMT-008) so moved files are not left with obsolete diagnostic exceptions.
 
 ## Statuses
 
