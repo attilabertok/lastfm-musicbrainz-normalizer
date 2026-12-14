@@ -38,7 +38,7 @@ Report durable success only after the outcome occurs; distinguish cancellation, 
 
 ## Testing
 
-Use **TUnit** for all new runnable test projects, built on Microsoft.Testing.Platform (MTP). Do not use xUnit/NUnit runners or legacy VSTest packages. Select a compatible TUnit version for net8.0 during M1 and pin centrally; verify package restore, source-generated discovery and CI execution. Reference the TUnit meta-package in runnable test projects; use TUnit.Core in test support libraries if runner wiring is not needed. Prefer native TUnit assertions and await every assertion. Reusable domain-specific assertions are encouraged when they express a real shared concept. Do not add FluentAssertions solely to reproduce a previous framework's style.
+Use **TUnit** for all new runnable test projects, built on Microsoft.Testing.Platform (MTP). Do not use xUnit/NUnit runners or legacy VSTest packages. Pin the .NET 11-compatible TUnit version in `Directory.Packages.props` and verify package restore, source-generated discovery and CI execution. Reference the TUnit meta-package in runnable test projects; use TUnit.Core in test support libraries if runner wiring is not needed. Prefer native TUnit assertions and await every assertion. Reusable domain-specific assertions are encouraged when they express a real shared concept. Do not add FluentAssertions solely to reproduce a previous framework's style.
 
 ### Taxonomy
 

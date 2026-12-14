@@ -1,7 +1,7 @@
 # Feature ledger
 
-This ledger is maintained manually. All entries were reviewed on 2026-12-14
-against `main` at `9ebde78`. [Build, test and CLI evidence](#verification-on-2026-12-14)
+This ledger is maintained manually. The 2026-12-14 reconciliation covered
+`main` at `9ebde78`. Later changes link their verification from the relevant row. [Reconciliation evidence](#verification-on-2026-12-14)
 
 The [roadmap](roadmap.md) defines delivery order, the [requirements](requirements.md)
 define expected behavior, and this ledger tracks delivery status. IDs are stable
@@ -56,18 +56,18 @@ The Release CLI produced these results using the documented commands, synthetic 
 
 | Item | Status | Record or evidence | Notes |
 | --- | --- | --- | --- |
-| LMT-001: Solution, CLI and project bootstrap | In progress | [Solution](../LastFmNormalizer.sln) · [Build conventions](development-conventions.md#project-and-build-organization) | M1. Core and CLI build for .NET 11. Central package management, StyleCop analyzer wiring, root build outputs and the stale-artifact regression check remain open. |
+| LMT-001: Solution, CLI and project bootstrap | Complete | [Plan and verification](tasks/LMT-001.md) · [Build conventions](development-conventions.md#project-and-build-organization) | Verified 2026-12-14. All five .NET 11 projects use central package versions, StyleCop and root build outputs. The stale-artifact check and all 84 offline tests passed. |
 | LMT-002: TUnit test infrastructure and synthetic fixtures | Complete | [Test settings](../tests/Directory.Build.props) · [Fixture](../tests/fixtures/scrobbles.json) · [Nested fixture example](development-conventions.md#unit-fixture-structure-and-naming) | M1. TUnit 1.92.1 runs all three suites on Microsoft.Testing.Platform. A separate .NET 11 probe using the documented nested fixture and the same test settings discovered and passed its single case. Its restore emitted NU1900 because the NuGet audit feed was unreachable. LMT-007 tracks taxonomy. |
 | LMT-003: CI build and test validation | Complete | [CI workflow](../.github/workflows/ci.yml) · [Verification](#verification-on-2026-12-14) | M1. The push workflow passed on the reviewed commit. The same restore, Release build and solution test commands passed locally. |
 | LMT-004: CLI usage and milestone acceptance record | Complete | [M1 plan](superpowers/plans/2026-12-13-milestone-1.md) · [CLI usage](../README.md#run-the-inventory) · [Verification](#verification-on-2026-12-14) | M1. Import and inventory meet the R1/R2 examples. CLI tests cover usage, partial input and cancellation. The current toolchain is .NET 11 and TUnit. |
 | LMT-005: Metadata workload measurement | Planned | [Roadmap](roadmap.md) · [API policy](musicbrainz-policy.md) | M6. Measure cache hits, calls, runtime and unresolved coverage on authorized local data; share only synthetic or explicitly approved non-personal evidence publicly. |
-| LMT-006: Adopt Bogus and AutoFixture in existing tests | In progress | [Task and evidence](tasks/LMT-006.md) · [Test data conventions](development-conventions.md#fixtures-and-generated-data) | Seeded inventory data and injected CLI dependencies run under TUnit. Central versioning and the remaining fixture audit are open. |
+| LMT-006: Adopt Bogus and AutoFixture in existing tests | In progress | [Task and evidence](tasks/LMT-006.md) · [Test data conventions](development-conventions.md#fixtures-and-generated-data) | Seeded inventory data and injected CLI dependencies run under TUnit. LMT-001 centralized their versions. The remaining fixture audit is open. |
 | LMT-007: Separate test projects by production subject and test level | In progress | [Task and project map](tasks/LMT-007.md) · [Test taxonomy](development-conventions.md#taxonomy) | Three populated projects exist. Canonical Component and Acceptance names, category metadata and verification of case preservation remain open. |
 
 No bugs are recorded at initialization. Add each reported bug to this section
 using a new LMB ID and link its dedicated record.
 
-M4 is the next delivery milestone and covers duration, release dates and aggregate reports (LMF-009–011). M5 covers historical adjustments. M6 starts with workload measurement before any decision on bulk data. For maintenance, LMT-001 tracks the remaining build setup. Classify the tests (LMT-007) before refactoring their fixtures (LMT-006).
+M4 is the next delivery milestone and covers duration, release dates and aggregate reports (LMF-009–011). M5 covers historical adjustments. M6 starts with workload measurement before any decision on bulk data. For maintenance, classify the tests (LMT-007) before refactoring their fixtures (LMT-006).
 
 ## Statuses
 

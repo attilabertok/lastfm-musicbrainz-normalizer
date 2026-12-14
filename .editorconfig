@@ -36,3 +36,255 @@ dotnet_diagnostic.SA1601.severity = none
 dotnet_diagnostic.SA1602.severity = none
 dotnet_diagnostic.SA1633.severity = none
 
+# LMT-001: existing StyleCop findings stay visible in the editor during bootstrap.
+# Each exception covers one file and rule. Remove it when that file satisfies the rule.
+
+[src/LastFmNormalizer.Cli/InventoryCommand.cs]
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1122.severity = suggestion
+dotnet_diagnostic.SA1204.severity = suggestion
+dotnet_diagnostic.SA1316.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1414.severity = suggestion
+dotnet_diagnostic.SA1500.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+
+[src/LastFmNormalizer.Core/Enrichment.cs]
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1128.severity = suggestion
+dotnet_diagnostic.SA1136.severity = suggestion
+dotnet_diagnostic.SA1201.severity = suggestion
+dotnet_diagnostic.SA1202.severity = suggestion
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1502.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/ImportResult.cs]
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/InputLoader.cs]
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1520.severity = suggestion
+
+[src/LastFmNormalizer.Core/Inventory.cs]
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1508.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+dotnet_diagnostic.SA1520.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/LookupSession.cs]
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1127.severity = suggestion
+dotnet_diagnostic.SA1202.severity = suggestion
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1501.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/ManualMappings.cs]
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1122.severity = suggestion
+dotnet_diagnostic.SA1201.severity = suggestion
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1501.severity = suggestion
+dotnet_diagnostic.SA1502.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+dotnet_diagnostic.SA1520.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/MatchCoverage.cs]
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+dotnet_diagnostic.SA1520.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/MatchResult.cs]
+dotnet_diagnostic.SA1136.severity = suggestion
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/Mbid.cs]
+dotnet_diagnostic.SA1503.severity = suggestion
+
+[src/LastFmNormalizer.Core/MetadataRequest.cs]
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1201.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+
+[src/LastFmNormalizer.Core/MetadataSearch.cs]
+dotnet_diagnostic.SA1107.severity = suggestion
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1201.severity = suggestion
+dotnet_diagnostic.SA1202.severity = suggestion
+dotnet_diagnostic.SA1501.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+
+[src/LastFmNormalizer.Core/MusicBrainzClient.cs]
+dotnet_diagnostic.SA1128.severity = suggestion
+dotnet_diagnostic.SA1136.severity = suggestion
+dotnet_diagnostic.SA1202.severity = suggestion
+dotnet_diagnostic.SA1316.severity = suggestion
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1407.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1414.severity = suggestion
+dotnet_diagnostic.SA1501.severity = suggestion
+dotnet_diagnostic.SA1502.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/MusicBrainzRelease.cs]
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+
+[src/LastFmNormalizer.Core/MusicBrainzRequestGate.cs]
+dotnet_diagnostic.SA1201.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1515.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+
+[src/LastFmNormalizer.Core/PlannedRequest.cs]
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1515.severity = suggestion
+
+[src/LastFmNormalizer.Core/RecordingFallback.cs]
+dotnet_diagnostic.SA1204.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1520.severity = suggestion
+
+[src/LastFmNormalizer.Core/ReleaseCache.cs]
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1118.severity = suggestion
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1515.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/ReleasePlan.cs]
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1508.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1520.severity = suggestion
+dotnet_diagnostic.SA1649.severity = suggestion
+
+[src/LastFmNormalizer.Core/Scrobble.cs]
+dotnet_diagnostic.SA1402.severity = suggestion
+
+[src/LastFmNormalizer.Core/ScrobbleReader.cs]
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+
+[src/LastFmNormalizer.Core/TrackMatcher.cs]
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1118.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1500.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1519.severity = suggestion
+
+[tests/LastFmNormalizer.Cli.Tests.Functional/CommandTests.cs]
+dotnet_diagnostic.SA1411.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1500.severity = suggestion
+dotnet_diagnostic.SA1501.severity = suggestion
+
+[tests/LastFmNormalizer.Core.Tests.Integration/EnrichmentTests.cs]
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1122.severity = suggestion
+dotnet_diagnostic.SA1201.severity = suggestion
+dotnet_diagnostic.SA1202.severity = suggestion
+dotnet_diagnostic.SA1204.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1500.severity = suggestion
+dotnet_diagnostic.SA1501.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+
+[tests/LastFmNormalizer.Core.Tests.Integration/ImportTests.cs]
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1122.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1500.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+
+[tests/LastFmNormalizer.Core.Tests.Integration/MusicBrainzClientTests.cs]
+dotnet_diagnostic.SA1107.severity = suggestion
+dotnet_diagnostic.SA1202.severity = suggestion
+dotnet_diagnostic.SA1402.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1501.severity = suggestion
+dotnet_diagnostic.SA1503.severity = suggestion
+dotnet_diagnostic.SA1513.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+
+[tests/LastFmNormalizer.Core.Tests.Integration/RecordingResolutionTests.cs]
+dotnet_diagnostic.SA1122.severity = suggestion
+dotnet_diagnostic.SA1201.severity = suggestion
+dotnet_diagnostic.SA1202.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1500.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion
+
+[tests/LastFmNormalizer.Core.Tests.Unit/InventoryTests.cs]
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1122.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1500.severity = suggestion
+
+[tests/LastFmNormalizer.Core.Tests.Unit/ReleasePlanTests.cs]
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1500.severity = suggestion
+
+[tests/LastFmNormalizer.Core.Tests.Unit/TrackMatcherTests.cs]
+dotnet_diagnostic.SA1116.severity = suggestion
+dotnet_diagnostic.SA1117.severity = suggestion
+dotnet_diagnostic.SA1122.severity = suggestion
+dotnet_diagnostic.SA1202.severity = suggestion
+dotnet_diagnostic.SA1413.severity = suggestion
+dotnet_diagnostic.SA1516.severity = suggestion

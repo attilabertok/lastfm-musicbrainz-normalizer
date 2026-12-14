@@ -13,4 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: dotnet restore LastFmNormalizer.sln
       - run: dotnet build LastFmNormalizer.sln --configuration Release --no-restore
+      - name: Verify build layout with stale project outputs
+        run: dotnet msbuild eng/verify-build.proj
       - run: dotnet test --solution LastFmNormalizer.sln --configuration Release --no-build

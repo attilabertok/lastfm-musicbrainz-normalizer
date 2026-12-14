@@ -9,7 +9,8 @@ The CLI imports scrobbles, inventories their supplied IDs and matches plays to M
 Install the .NET 11 SDK, then run these commands from the repository root.
 
 ```sh
-dotnet build LastFmNormalizer.sln
+dotnet restore LastFmNormalizer.sln
+dotnet build LastFmNormalizer.sln --no-restore
 dotnet test --solution LastFmNormalizer.sln
 dotnet run --project src/LastFmNormalizer.Cli -- inventory --help
 dotnet run --project src/LastFmNormalizer.Cli -- inventory tests/fixtures/scrobbles.json
@@ -87,3 +88,5 @@ See the [feature ledger](docs/feature-ledger.md) for ticket IDs, current statuse
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [development conventions](docs/development-conventions.md). The project targets .NET 11 and uses TUnit.
+
+Edit direct package versions in `Directory.Packages.props`. The shared build writes assemblies under `bin/<ProjectName>/<Configuration>/net11.0` and intermediates under `obj/<ProjectName>` at the repository root. After restore, run `dotnet msbuild eng/verify-build.proj` to build Release with stale source files in the former project-local output directories and verify the paths for every project.

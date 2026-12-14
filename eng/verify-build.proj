@@ -1,0 +1,39 @@
+<Project DefaultTargets="Verify">
+    <PropertyGroup>
+        <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+        <RepositoryRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</RepositoryRoot>
+        <ProbeName>StaleBuildProbe-$([System.Guid]::NewGuid()).cs</ProbeName>
+    </PropertyGroup>
+    <ItemGroup>
+        <BuildProject Include="$(RepositoryRoot)src/*/*.csproj;$(RepositoryRoot)tests/*/*.csproj" />
+        <StaleSource Include="@(BuildProject->'%(RootDir)%(Directory)bin/$(ProbeName)');@(BuildProject->'%(RootDir)%(Directory)obj/$(ProbeName)')" />
+    </ItemGroup>
+
+    <Target Name="Verify">
+        <Error Condition="'@(BuildProject)' == ''" Text="No projects found." />
+        <WriteLinesToFile File="%(StaleSource.Identity)" Lines="#error Project-local build output entered compilation" />
+        <MSBuild Projects="@(BuildProject)" Targets="Build" Properties="Configuration=$(Configuration)" />
+        <MSBuild Projects="@(BuildProject)" Targets="BuiltProjectOutputGroup" Properties="Configuration=$(Configuration)">
+            <Output TaskParameter="TargetOutputs" ItemName="ProjectOutput" />
+        </MSBuild>
+        <ItemGroup>
+            <BuiltAssembly Include="@(ProjectOutput)" Condition="'%(ProjectOutput.IsKeyOutput)' == 'true'">
+                <ExpectedOutput>$([MSBuild]::NormalizePath('$(RepositoryRoot)bin/%(ProjectOutput.Filename)/$(Configuration)/net11.0/%(ProjectOutput.TargetPath)'))</ExpectedOutput>
+                <ExpectedIntermediate>$([MSBuild]::NormalizePath('$(RepositoryRoot)obj/%(ProjectOutput.Filename)/$(Configuration)/net11.0/%(ProjectOutput.TargetPath)'))</ExpectedIntermediate>
+            </BuiltAssembly>
+        </ItemGroup>
+        <Error Condition="'@(BuiltAssembly->Count())' != '@(BuildProject->Count())'" Text="Expected one assembly per project." />
+        <Error Condition="'%(BuiltAssembly.FinalOutputPath)' != '%(BuiltAssembly.ExpectedOutput)'"
+               Text="Unexpected assembly path: %(BuiltAssembly.FinalOutputPath)" />
+        <Error Condition="'%(BuiltAssembly.FullPath)' != '%(BuiltAssembly.ExpectedIntermediate)'"
+               Text="Unexpected intermediate assembly path: %(BuiltAssembly.FullPath)" />
+        <Error Condition="!Exists('$(RepositoryRoot)obj/%(BuildProject.Filename)/project.assets.json')"
+               Text="Missing root restore assets for %(BuildProject.Filename)." />
+        <CallTarget Targets="RemoveProbes" />
+        <OnError ExecuteTargets="RemoveProbes" />
+    </Target>
+
+    <Target Name="RemoveProbes">
+        <Delete Files="@(StaleSource)" />
+    </Target>
+</Project>
