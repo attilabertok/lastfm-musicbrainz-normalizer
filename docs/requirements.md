@@ -2,7 +2,7 @@
 
 ## Scope
 
-Build an offline-capable CLI for metadata enrichment, then duration-weighted analysis. Historical repair is a separate opt-in input or extension; the normalizer must never automatically delete or backdate plays. Initially support existing compact JSON exports, not a mandatory new Last.fm fetcher.
+Build an offline-capable CLI for metadata enrichment, then duration-weighted analysis. Historical repair is a separate opt-in input or extension; the normalizer must never automatically delete or backdate plays. Initially support existing compact JSON exports; optional native acquisition is planned under R12. Existing exports remain first-class inputs without Last.fm credentials or network access.
 
 ## Functional requirements
 
@@ -19,6 +19,7 @@ Build an offline-capable CLI for metadata enrichment, then duration-weighted ana
 | R9 | Support offline/cache-only run and dry-run request planning. Report unresolved data without contacting service in offline mode. |
 | R10 | Support optional external mappings/adjustments through documented versioned contracts. Raw and adjusted statistics stay separate; adjustments are auditable. |
 | R11 | Provide timely, truthful progress and status feedback during long-running enrichment, including cache hits, network requests, retry/backoff, resolution phases and cancellation. Keep machine-readable stdout and exit codes compatible; provide a quiet mode and non-interactive fallback. |
+| R12 | Optionally download a user-specified Last.fm history interval using a native importer, with monthly partitioning, resumable pagination, safe credential handling and atomic Input v1 JSON exports. Report incomplete/inconsistent acquisition; keep acquisition and MusicBrainz enrichment independent. |
 
 ## Nonfunctional requirements
 

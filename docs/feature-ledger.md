@@ -25,6 +25,7 @@ and are never recycled. Use LMF for features, LMB for bugs and LMT for tasks.
 | LMF-012: External historical adjustments | Planned | [R10](requirements.md#functional-requirements) · [Roadmap](roadmap.md) | M5. Optional versioned caller-owned adjustments, separate raw/adjusted reports, validation and count conservation for redistribution. No personal rules in public code. |
 | LMF-013: Bulk data dump support | Deferred | [Roadmap](roadmap.md) · [API policy](musicbrainz-policy.md) | M6. Evaluate only after measured workload justifies an alternative to API/cache; no implementation commitment yet. |
 | LMF-014: Live enrichment progress and CLI feedback | Planned | [R11](requirements.md#functional-requirements) · [Feature specification](features/LMF-014.md) | High-priority usability improvement for long online runs. Spectre.Console progress on stderr, truthful phase/counter updates, rate-limit and retry feedback, cancellation/resume summary; preserve JSON stdout. Independent of M4 aggregation. |
+| LMF-015: Native Last.fm history importer | Planned | [R12](requirements.md#functional-requirements) · [Feature specification](features/LMF-015.md) | Optional native acquisition command in the CLI shell, backed by a dedicated Last.fm integration library. Port resumable interval/monthly exports and Input v1 JSON output. Coordinate with LMT-010 and LMF-014. |
 
 ### Verification on 2026-12-14
 
@@ -66,11 +67,12 @@ The Release CLI produced these results using the documented commands, synthetic 
 | LMT-007: Separate test projects by production subject and test level | In progress | [Task and project map](tasks/LMT-007.md) · [Test taxonomy](development-conventions.md#taxonomy) | Three populated projects exist. Canonical Component and Acceptance names, category metadata and verification of case preservation remain open. |
 | LMT-008: StyleCop compliance and build-time code style enforcement | Planned | [Task](tasks/LMT-008.md) · [Coding conventions](development-conventions.md#coding-style-and-naming) | Remove the temporary file/rule severity downgrades introduced by LMT-001, preserve the approved global rule set, and verify build-time enforcement. |
 | LMT-009: Adopt unit test naming and member-specific fixture structure | Planned | [Task](tasks/LMT-009.md) · [Unit test conventions](development-conventions.md#unit-fixture-structure-and-naming) | Audit and refactor existing unit tests to the partial outer fixture and derived nested member groups; preserve TUnit discovery and behavior. Coordinate with LMT-007 and LMT-006. |
+| LMT-010: Separate external service integrations from Core and CLI | Planned | [Task](tasks/LMT-010.md) · [Target architecture](architecture.md#planned-service-integration-boundaries) | Extract the existing MusicBrainz transport, wire DTOs and provider-specific request policy into a library; establish the matching Last.fm integration boundary. Keep one executable CLI composition root, preserve cache compatibility and existing offline behavior. |
 
 No bugs are recorded at initialization. Add each reported bug to this section
 using a new LMB ID and link its dedicated record.
 
-M4 is the next delivery milestone and covers duration, release dates and aggregate reports (LMF-009–011). Prioritize LMF-014 alongside or before M4 to support long-running cache-building runs. M5 covers historical adjustments. M6 starts with workload measurement before any decision on bulk data. For maintenance, classify the tests (LMT-007) before refactoring their fixture structure (LMT-009) and data setup (LMT-006). Coordinate those slices with StyleCop cleanup (LMT-008) so moved files are not left with obsolete diagnostic exceptions.
+M4 is the next delivery milestone and covers duration, release dates and aggregate reports (LMF-009–011). Prioritize LMF-014 alongside or before M4 to support long-running cache-building runs. LMF-015 is independent of M4–M5; deliver the integration boundary in LMT-010 before or alongside the importer. M5 covers historical adjustments. M6 starts with workload measurement before any decision on bulk data. For maintenance, classify the tests (LMT-007) before refactoring their fixture structure (LMT-009) and data setup (LMT-006). Coordinate those slices with StyleCop cleanup (LMT-008) so moved files are not left with obsolete diagnostic exceptions.
 
 ## Statuses
 

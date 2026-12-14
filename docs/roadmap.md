@@ -8,3 +8,9 @@
 6. Optimize only after measured workloads; evaluate data dump and additional metadata later.
 
 The CLI delivers the import, inventory, enrichment and review features from milestones 1 through 3. Milestone 4 adds duration and release-date reports. The ledger records the verified behavior and the remaining test maintenance tasks. [CLI usage](../README.md#review-unresolved-plays) · [Feature ledger](feature-ledger.md)
+
+Independent delivery: [LMF-014](features/LMF-014.md) adds live CLI feedback;
+[LMT-010](tasks/LMT-010.md) separates external integration libraries;
+[LMF-015](features/LMF-015.md) adds native Last.fm acquisition. Deliver the
+integration boundary before or alongside the importer. These do not require
+M4 aggregation or M5 historical adjustments to be completed first.

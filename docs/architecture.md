@@ -31,3 +31,47 @@ Recording lookups and individual search pages share the same request gate and SQ
 Planning replays the resolver against current cache entries. Once a play needs an uncached response, its later known steps are conditional. Review replays the same resolver read-only against the most recent stored responses, retaining their timestamps and flagging expired entries. A versioned local mappings file can override an exact scope before requests are scheduled. See the [data contract](data-contract.md#manual-mappings-json-v1).
 
 Potential future correction module accepts caller-owned versioned adjustments and constraints (e.g. known campaign counts and earliest plausible release dates). It must not be required for ordinary metadata enrichment. No personal configuration defaults.
+
+## Planned service integration boundaries
+
+The target structure for LMT-010 and LMF-015 is a single executable shell
+and two separate external-service data-access libraries:
+
+```text
+LastFmNormalizer.Cli              executable / composition root
+  -> LastFmNormalizer.Core        application/domain rules and ports
+  -> LastFmNormalizer.LastFm      Last.fm acquisition adapter
+  -> LastFmNormalizer.MusicBrainz MusicBrainz metadata adapter
+
+LastFmNormalizer.LastFm      -> Core (contracts/ports)
+LastFmNormalizer.MusicBrainz -> Core (contracts/ports)
+Core                         -> neither concrete service adapter
+```
+
+CLI owns command parsing, presentation, credentials/configuration wiring and
+composition. Core owns provider-independent scrobble data, acquisition
+orchestration, identity/matching rules, enrichment and reporting use cases,
+and the contracts they require. LastFm owns Last.fm HTTP, wire DTOs,
+pagination protocol, rate/retry policy and mapping to the input contract.
+MusicBrainz owns MusicBrainz HTTP, wire DTOs, provider-specific requests,
+response validation and rate/retry policy. Do not have the service adapters
+reference one another. Prefer small explicit contracts over a generic
+provider framework.
+
+Persist raw Last.fm history as the existing Input v1 JSON files. Keep
+page checkpoints separate from the importable files. Preserve the existing
+MusicBrainz SQLite cache schema and request keys during the refactor.
+Keep storage behind the appropriate ports; provider-specific cache I/O may
+live in its adapter, while shared/local file and persistence adapters can be
+split into a separate library only if a real dependency boundary warrants it.
+Keep matching and report rules independent of HTTP and SQLite. No duplicate
+executables or dependency cycles.
+
+The CLI will add an explicit `import-lastfm` command, independent of
+`inventory`, `plan`, `enrich` and `review`. Existing local export consumers
+must work without Last.fm credentials and neither provider may be contacted
+implicitly by the other. Progress presentation stays in CLI, with typed
+events/contracts from the use cases and adapters as needed.
+
+See [LMT-010](tasks/LMT-010.md) and [LMF-015](features/LMF-015.md).
+This is a target architecture, not a claim that the extraction is complete.
