@@ -1,0 +1,16 @@
+name: Build and test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/dotnet/sdk:11.0
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet restore LastFmNormalizer.sln
+      - run: dotnet build LastFmNormalizer.sln --configuration Release --no-restore
+      - run: dotnet test --solution LastFmNormalizer.sln --configuration Release --no-build

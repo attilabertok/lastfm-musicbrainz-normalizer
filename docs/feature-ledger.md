@@ -1,6 +1,6 @@
 # Feature ledger
 
-Last reviewed: 2026-12-13. This is a manually maintained overview, not an
+Last reviewed: 2026-12-14. This is a manually maintained overview, not an
 automatic reflection of implementation, CI or feature-flag state.
 
 The [roadmap](roadmap.md) defines delivery order, the [requirements](requirements.md)
@@ -17,13 +17,17 @@ and are never recycled. Use LMF for features, LMB for bugs and LMT for tasks.
 | LMF-004: MusicBrainz client and request safety | Planned | [API policy](musicbrainz-policy.md) · [Nonfunctional requirements](requirements.md#nonfunctional-requirements) | M2. Shared request gate, one in-flight request, 1200 ms interval, User-Agent, bounded retry/backoff, cancellation and synthetic HTTP tests. |
 | LMF-005: SQLite cache, checkpoints and offline mode | Planned | [R5, R9](requirements.md#functional-requirements) · [Architecture](architecture.md) | M2. Cache successes, preserve evidence and resume safely; offline mode must make zero HTTP requests. Depends on LMF-004 for live integration. |
 | LMF-006: Release lookup and track matching | Planned | [R3](requirements.md#functional-requirements) · [Resolution flow](architecture.md#resolution-flow) | M2. Verify release and recording identities; retain release-track length, track position and ambiguity. Depends on LMF-003–005. |
-| LMF-007: Recording lookup and conservative text search | Planned | [R4](requirements.md#functional-requirements) | M3. ID fallback, release/recording search, paginated results and conservative matching. Depends on LMF-006. |
-| LMF-008: Match review and manual mappings | Planned | [R4, R5, R10](requirements.md#functional-requirements) · [Data contract](data-contract.md) | M3. Persist explicit overrides and evidence; expose conflicts and unresolved candidates without automatic acceptance. Depends on LMF-005–007. |
+| LMF-007: Recording lookup and conservative text search | Complete | [R4](requirements.md#functional-requirements) · [Resolution tests](../tests/LastFmNormalizer.Core.Tests.Integration/RecordingResolutionTests.cs) | M3. Verified ID fallback, paginated search, offline replay and conditional dry-run requests. |
+| LMF-008: Match review and manual mappings | Complete | [R4, R5, R10](requirements.md#functional-requirements) · [Manual mappings](data-contract.md#manual-mappings-json-v1) · [CLI tests](../tests/LastFmNormalizer.Cli.Tests.Functional/CommandTests.cs) | M3. Verified scoped manual assignments, row/key coverage, and candidate evidence after search expiry or interruption. |
 | LMF-009: Nominal duration calculation | Planned | [R6](requirements.md#functional-requirements) | M4. Verified release-track length first, recording fallback; unknown stays unknown. Report coverage and integer milliseconds. |
 | LMF-010: Release dates and partial-date precision | Planned | [R7](requirements.md#functional-requirements) | M4. Preserve release and release-group dates; never invent missing month/day or infer actual listening date. |
 | LMF-011: Aggregation and reproducible reports | Planned | [R8](requirements.md#functional-requirements) · [Output contract](data-contract.md#output-v1-proposal) | M4. Time-zone aware year/artist/album/track summaries, run provenance, counts, errors, match and duration coverage. Depends on LMF-009–010 for full enriched reports. |
 | LMF-012: External historical adjustments | Planned | [R10](requirements.md#functional-requirements) · [Roadmap](roadmap.md) | M5. Optional versioned caller-owned adjustments, separate raw/adjusted reports, validation and count conservation for redistribution. No personal rules in public code. |
 | LMF-013: Bulk data dump support | Deferred | [Roadmap](roadmap.md) · [API policy](musicbrainz-policy.md) | M6. Evaluate only after measured workload justifies an alternative to API/cache; no implementation commitment yet. |
+
+### Milestone 3 verification
+
+On 2026-12-14 with .NET SDK 11.0.100, `dotnet build LastFmNormalizer.sln --configuration Release` succeeded with zero warnings and errors. `dotnet test --solution LastFmNormalizer.sln --configuration Release --no-build` passed all 84 offline tests (24 unit, 37 integration, 23 CLI functional), with zero skipped. Running the documented mappings example against the synthetic fixture assigned one play manually and left two occurrences in one review item.
 
 ## Bugs and tasks
 
