@@ -24,6 +24,7 @@ and are never recycled. Use LMF for features, LMB for bugs and LMT for tasks.
 | LMF-011: Aggregation and reproducible reports | Planned | [R8](requirements.md#functional-requirements) · [Planned outputs](data-contract.md#planned-reporting-outputs) | M4. Enrichment reports match coverage. Time-zone aware year/artist/album/track summaries, input fingerprints and aggregate duration coverage remain planned. |
 | LMF-012: External historical adjustments | Planned | [R10](requirements.md#functional-requirements) · [Roadmap](roadmap.md) | M5. Optional versioned caller-owned adjustments, separate raw/adjusted reports, validation and count conservation for redistribution. No personal rules in public code. |
 | LMF-013: Bulk data dump support | Deferred | [Roadmap](roadmap.md) · [API policy](musicbrainz-policy.md) | M6. Evaluate only after measured workload justifies an alternative to API/cache; no implementation commitment yet. |
+| LMF-014: Live enrichment progress and CLI feedback | Planned | [R11](requirements.md#functional-requirements) · [Feature specification](features/LMF-014.md) | High-priority usability improvement for long online runs. Spectre.Console progress on stderr, truthful phase/counter updates, rate-limit and retry feedback, cancellation/resume summary; preserve JSON stdout. Independent of M4 aggregation. |
 
 ### Verification on 2026-12-14
 
@@ -69,7 +70,7 @@ The Release CLI produced these results using the documented commands, synthetic 
 No bugs are recorded at initialization. Add each reported bug to this section
 using a new LMB ID and link its dedicated record.
 
-M4 is the next delivery milestone and covers duration, release dates and aggregate reports (LMF-009–011). M5 covers historical adjustments. M6 starts with workload measurement before any decision on bulk data. For maintenance, classify the tests (LMT-007) before refactoring their fixture structure (LMT-009) and data setup (LMT-006). Coordinate those slices with StyleCop cleanup (LMT-008) so moved files are not left with obsolete diagnostic exceptions.
+M4 is the next delivery milestone and covers duration, release dates and aggregate reports (LMF-009–011). Prioritize LMF-014 alongside or before M4 to support long-running cache-building runs. M5 covers historical adjustments. M6 starts with workload measurement before any decision on bulk data. For maintenance, classify the tests (LMT-007) before refactoring their fixture structure (LMT-009) and data setup (LMT-006). Coordinate those slices with StyleCop cleanup (LMT-008) so moved files are not left with obsolete diagnostic exceptions.
 
 ## Statuses
 

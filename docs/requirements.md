@@ -18,6 +18,7 @@ Build an offline-capable CLI for metadata enrichment, then duration-weighted ana
 | R8 | Export machine-readable reports with inputs, version, settings, counts, errors, match and duration coverage; group by configured time zone/year, artist, album or track. |
 | R9 | Support offline/cache-only run and dry-run request planning. Report unresolved data without contacting service in offline mode. |
 | R10 | Support optional external mappings/adjustments through documented versioned contracts. Raw and adjusted statistics stay separate; adjustments are auditable. |
+| R11 | Provide timely, truthful progress and status feedback during long-running enrichment, including cache hits, network requests, retry/backoff, resolution phases and cancellation. Keep machine-readable stdout and exit codes compatible; provide a quiet mode and non-interactive fallback. |
 
 ## Nonfunctional requirements
 
