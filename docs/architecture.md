@@ -5,8 +5,8 @@ Initial proposal, not a mandate to create all layers immediately.
 - Domain: Scrobble, SourceEventId, Artist, ReleaseGroup, Release, Recording, ReleaseTrack, PartialDate, MatchResult, DurationEvidence.
 - Application: import, inventory, plan, enrich, review, aggregate; pure resolution rules separated from I/O.
 - Infrastructure: JSON/ZIP reader, typed HTTP client, SQLite metadata/cache repository, clock, report writer.
-- CLI: Spectre.Console.Cli parses `inventory`, `plan` and `enrich` and generates help. Commands write JSON to standard output and usage errors to standard error. Reporting and review follow in later milestones.
-- Tests: each production project has one TUnit project per test type in use, named `<ProductionProject>.Tests.<Type>`. Shared .NET and TUnit settings live in `tests/Directory.Build.props`.
+- Spectre.Console.Cli parses `inventory`, `plan`, `enrich` and `review`. Commands write JSON to standard output and usage errors to standard error.
+- Each production project has one TUnit project per test type in use, named `<ProductionProject>.Tests.<Type>`. Integration tests isolate SQLite and HTTP. Shared .NET and TUnit settings live in `tests/Directory.Build.props`.
 
 MusicBrainz entities differ: recording is the audio identity; a track is a position on a particular medium of a release. A release is a specific edition, while a release group describes related editions. Store both IDs and distinguish their dates. Last.fm IDs are hints, not proof.
 
