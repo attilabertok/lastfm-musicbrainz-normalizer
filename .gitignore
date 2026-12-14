@@ -13,11 +13,16 @@ TestResults/
 /reports/
 *.db
 *.db-shm
+*.db-journal
 *.db-wal
 *.sqlite
 *.sqlite3
 *.sqlite-wal
 *.sqlite-shm
+*.sqlite-journal
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
 *.mbid.pages/
 lastfm_*.json
 lastfm_*.zip

@@ -7,4 +7,4 @@
 5. Optional generic historical adjustment contract, separate from metadata resolution; prove count conservation for redistribution and leave raw reports unchanged.
 6. Optimize only after measured workloads; evaluate data dump and additional metadata later.
 
-First Codex task: implement milestone 1 only. Start with acceptance examples R1/R2 and synthetic fixture; inspect existing files before scaffolding. Report build/test results and blockers. Do not make live API requests.
+Milestones 1 and 2 are implemented. The release-based enrichment command and its offline examples are documented in the [README](../README.md). Recording lookups, text search and manual review are scheduled for milestone 3.

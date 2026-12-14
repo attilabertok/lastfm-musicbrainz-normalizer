@@ -50,6 +50,8 @@ public sealed class CommandTests : IDisposable
     [Test]
     [Arguments()]
     [Arguments("enrich")]
+    [Arguments("enrich", "plays.json", "--offline", "--refresh")]
+    [Arguments("plan", "plays.json", "--cache", " ")]
     [Arguments("inventory")]
     [Arguments("inventory", " ")]
     [Arguments("inventory", "plays.json", "extra")]
@@ -78,6 +80,71 @@ public sealed class CommandTests : IDisposable
         await Assert.That(report.GetProperty("inventory").GetProperty("occurrences").GetInt32()).IsEqualTo(3);
         await Assert.That(report.GetProperty("diagnostics").GetArrayLength()).IsEqualTo(0);
         await Assert.That(errors.ToString()).IsEmpty();
+    }
+
+    [Test]
+    public async Task Plan_counts_all_five_plays_and_requests_the_shared_release_once()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            const string albumMbid = "33333333-3333-4333-8333-333333333333";
+            var plays = new[] { "First", "First", "First", "Second", "Second" }
+                .Select(track => new { timestamp = 1, artist = "Duo", album = "Suite", track, albumMbid });
+            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(plays));
+            var code = await command.RunAsync(["plan", path, "--cache", path + ".db"]);
+
+            await Assert.That(code).IsEqualTo(0);
+            using var json = JsonDocument.Parse(output.ToString());
+            var plan = json.RootElement.GetProperty("plan");
+            await Assert.That(plan.GetProperty("occurrences").GetInt32()).IsEqualTo(5);
+            await Assert.That(plan.GetProperty("trackKeys").GetInt32()).IsEqualTo(2);
+            await Assert.That(plan.GetProperty("releases").EnumerateArray().Single()
+                .GetProperty("releaseId").GetString()).IsEqualTo(albumMbid);
+            await Assert.That(File.Exists(path + ".db")).IsFalse();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Test]
+    public async Task Offline_enrichment_of_an_uncached_fixture_reports_each_play_without_creating_a_cache()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "scrobbles.json");
+        var cache = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(), "missing.db");
+        var code = await command.RunAsync(["enrich", path, "--offline", "--cache", cache]);
+
+        await Assert.That(code).IsEqualTo(0);
+        using var json = JsonDocument.Parse(output.ToString());
+        var report = json.RootElement;
+        await Assert.That(report.GetProperty("lookups").GetArrayLength()).IsEqualTo(1);
+        await Assert.That(report.GetProperty("httpRequests").GetInt32()).IsEqualTo(0);
+        var mappings = report.GetProperty("mappings");
+        await Assert.That(mappings.GetArrayLength()).IsEqualTo(3);
+        await Assert.That(mappings[0].GetProperty("match").GetProperty("status").GetString()).IsEqualTo("offlineMiss");
+        await Assert.That(mappings[0].GetProperty("event").GetProperty("raw").GetProperty("artist").GetString()).IsEqualTo("Synthetic Ensemble");
+        await Assert.That(Directory.Exists(Path.GetDirectoryName(cache))).IsFalse();
+    }
+
+    [Test]
+    public async Task A_new_empty_cache_file_can_be_used_for_an_offline_run()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "scrobbles.json");
+        var cache = Path.GetTempFileName();
+        try
+        {
+            var code = await command.RunAsync(["enrich", path, "--offline", "--cache", cache]);
+            await Assert.That(code).IsEqualTo(0);
+            using var json = JsonDocument.Parse(output.ToString());
+            await Assert.That(json.RootElement.GetProperty("lookups")[0].GetProperty("status").GetString()).IsEqualTo("offlineMiss");
+            await Assert.That(new FileInfo(cache).Length).IsEqualTo(0L);
+        }
+        finally
+        {
+            File.Delete(cache);
+        }
     }
 
     [Test]
@@ -117,6 +184,16 @@ public sealed class CommandTests : IDisposable
     public async Task Cancelled_inventory_returns_interrupt_exit_code()
     {
         var code = await command.RunAsync(["inventory", "sample.json"], new CancellationToken(canceled: true));
+        await Assert.That(code).IsEqualTo(130);
+        await Assert.That(output.ToString()).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("plan")]
+    [Arguments("enrich")]
+    public async Task Cancelled_release_commands_return_interrupt_exit_code(string name)
+    {
+        var code = await command.RunAsync([name, "sample.json"], new CancellationToken(canceled: true));
         await Assert.That(code).IsEqualTo(130);
         await Assert.That(output.ToString()).IsEmpty();
     }

@@ -2,7 +2,7 @@
 
 A local-first .NET CLI for enriching Last.fm listening history with MusicBrainz metadata, resolving recording identities, release dates and track durations, and producing reproducible listening statistics.
 
-Milestone 1 provides offline scrobble import and a JSON inventory of the MusicBrainz IDs supplied in an export. Metadata enrichment and listening-duration reports are planned.
+The CLI imports scrobbles, inventories their supplied IDs, plans release lookups and matches plays to tracks on verified MusicBrainz releases. A local SQLite cache supports offline enrichment and interrupted runs.
 
 ## Run the inventory
 
@@ -26,14 +26,35 @@ The fixture contains three plays from one artist and album. Two plays have a can
 | 2 | Invalid command or arguments. Usage is written to standard error. |
 | 130 | Import or inventory was cancelled. |
 
+## Plan and enrich
+
+Use `plan` for a dry run and `enrich --offline` to match plays using only the local cache. Both accept the same input formats as `inventory`, emit JSON on stdout and can read an existing cache without creating one.
+
+```sh
+dotnet run --project src/LastFmNormalizer.Cli -- plan tests/fixtures/scrobbles.json --cache cache/releases.db
+dotnet run --project src/LastFmNormalizer.Cli -- enrich tests/fixtures/scrobbles.json --cache cache/releases.db --offline
+```
+
+The synthetic fixture plans one release lookup for three plays and two track keys. With an empty cache the offline command reports three `offlineMiss` mappings and zero HTTP requests.
+
+To look up the release IDs in your own export, run the following command. It sends the distinct release MBIDs to MusicBrainz. The export rows and timestamps stay local.
+
+```sh
+dotnet run --project src/LastFmNormalizer.Cli -- enrich path/to/export.json --cache cache/releases.db
+```
+
+Each successful response or HTTP 404 is committed with its track evidence. After Ctrl+C, repeat the command with the same cache to resume. Successful lookups are reused until an explicit `--refresh`. A 404 is reused for 24 hours. The default cache is `LastFmNormalizer/cache.db` under the current user's local application-data directory. Use one online process per public IP.
+
+An enrichment report with unresolved tracks or offline misses exits 0. Import diagnostics, service failures or local I/O errors give exit 1. Usage errors give exit 2 and cancellation gives exit 130. The [data contract](docs/data-contract.md) describes the statuses, evidence and duration fields.
+
 ## Run a test project
 
 The solution runs all three TUnit projects. To run one suite, use its directory under `tests/`, for example `dotnet test --project tests/LastFmNormalizer.Core.Tests.Unit`.
 
 | Project | Coverage |
 |---|---|
-| `LastFmNormalizer.Core.Tests.Unit` | In-memory inventory rules, MBID coverage, conflicts and duplicates |
-| `LastFmNormalizer.Core.Tests.Integration` | File, directory and ZIP imports, diagnostics and fixture-based inventory |
+| `LastFmNormalizer.Core.Tests.Unit` | Inventory, plan conflicts, track matching, duration sources and edition dates |
+| `LastFmNormalizer.Core.Tests.Integration` | Imports, synthetic HTTP, shared request gate, retries, SQLite checkpoints, offline replay and refresh |
 | `LastFmNormalizer.Cli.Tests.Functional` | In-process command parsing, help, JSON output, exit codes and cancellation |
 
 ## Goals

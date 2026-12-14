@@ -7,7 +7,13 @@ public sealed record KeyCoverage(int Total, int WithValidMbid, int Conflicting)
     public int WithoutValidMbid => Total - WithValidMbid;
 }
 
-public sealed record ComparisonKey(string Artist, string? Album = null, string? Track = null);
+public sealed record ComparisonKey(string Artist, string? Album = null, string? Track = null)
+{
+    internal static ComparisonKey ForArtist(Scrobble play) => new(Normalize(play.Artist));
+    internal static ComparisonKey ForAlbum(Scrobble play) => new(Normalize(play.Artist), play.Album is null ? null : Normalize(play.Album));
+    internal static ComparisonKey ForTrack(Scrobble play) => ForAlbum(play) with { Track = Normalize(play.Track) };
+    internal static string Normalize(string value) => value.Trim().ToUpperInvariant();
+}
 public sealed record EntityEntry(ComparisonKey Key, int Occurrences, IReadOnlyList<Guid> CandidateMbids);
 public sealed record EventReference(string Source, int RowNumber);
 public sealed record EntityInventory(RowCoverage Rows, KeyCoverage Keys, int DistinctValidMbids,
@@ -19,9 +25,9 @@ public sealed record Inventory(int Occurrences, EntityInventory Artists, EntityI
     public static Inventory Create(IReadOnlyList<SourceEvent> events, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var artists = Summarize(s => new(Normalize(s.Artist)), s => s.ArtistMbid);
-        var albums = Summarize(s => new(Normalize(s.Artist), s.Album?.Trim().ToUpperInvariant()), s => s.AlbumMbid);
-        var tracks = Summarize(s => new(Normalize(s.Artist), s.Album?.Trim().ToUpperInvariant(), Normalize(s.Track)), s => s.TrackMbid);
+        var artists = Summarize(ComparisonKey.ForArtist, s => s.ArtistMbid);
+        var albums = Summarize(ComparisonKey.ForAlbum, s => s.AlbumMbid);
+        var tracks = Summarize(ComparisonKey.ForTrack, s => s.TrackMbid);
         var duplicates = events.GroupBy(e => e.Raw)
             .Where(group => group.Count() > 1)
             .Select(group => group.Select(Reference).ToArray())
@@ -43,7 +49,7 @@ public sealed record Inventory(int Occurrences, EntityInventory Artists, EntityI
                     var id = mbidOf(item.Raw);
                     if (string.IsNullOrWhiteSpace(id))
                         missing++;
-                    else if (TryReadMbid(id, out var guid))
+                    else if (Mbid.TryParse(id, out var guid))
                     {
                         withValid++;
                         candidates.Add(guid);
@@ -63,13 +69,6 @@ public sealed record Inventory(int Occurrences, EntityInventory Artists, EntityI
         }
     }
 
-    private static string Normalize(string value) => value.Trim().ToUpperInvariant();
     private static EventReference Reference(SourceEvent item) => new(item.Source, item.RowNumber);
 
-    private static bool TryReadMbid(string value, out Guid guid)
-    {
-        var text = value.Trim();
-        return Guid.TryParseExact(text, "D", out guid) && guid != Guid.Empty
-            && text.Equals(guid.ToString("D"), StringComparison.OrdinalIgnoreCase);
-    }
 }

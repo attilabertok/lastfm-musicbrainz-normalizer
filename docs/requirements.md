@@ -28,7 +28,7 @@ Build an offline-capable CLI for metadata enrichment, then duration-weighted ana
 
 ## Acceptance examples across milestones
 
-Milestone 1 covers import and inventory (R1 and R2). In the five-play example it reports two track keys and one distinct release MBID. Request planning, metadata resolution, retries, persistence and duration aggregation follow the [roadmap](roadmap.md).
+Milestone 1 covers import and inventory (R1 and R2). Milestone 2 covers release request planning and matching (R3), per-release checkpoints and offline replay (the release slice of R5 and R9). In the five-play example the CLI plans one release lookup and retains two track keys. Duration aggregation and the remaining resolution paths follow the [roadmap](roadmap.md).
 
 | Given | When | Then |
 |---|---|---|

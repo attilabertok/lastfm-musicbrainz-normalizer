@@ -5,7 +5,7 @@ Initial proposal, not a mandate to create all layers immediately.
 - Domain: Scrobble, SourceEventId, Artist, ReleaseGroup, Release, Recording, ReleaseTrack, PartialDate, MatchResult, DurationEvidence.
 - Application: import, inventory, plan, enrich, review, aggregate; pure resolution rules separated from I/O.
 - Infrastructure: JSON/ZIP reader, typed HTTP client, SQLite metadata/cache repository, clock, report writer.
-- CLI: Spectre.Console.Cli parses commands and generates help. The inventory command writes JSON to standard output and usage errors to standard error. Planned commands include enrich, report and review.
+- CLI: Spectre.Console.Cli parses `inventory`, `plan` and `enrich` and generates help. Commands write JSON to standard output and usage errors to standard error. Reporting and review follow in later milestones.
 - Tests: each production project has one TUnit project per test type in use, named `<ProductionProject>.Tests.<Type>`. Shared .NET and TUnit settings live in `tests/Directory.Build.props`.
 
 MusicBrainz entities differ: recording is the audio identity; a track is a position on a particular medium of a release. A release is a specific edition, while a release group describes related editions. Store both IDs and distinguish their dates. Last.fm IDs are hints, not proof.
@@ -21,5 +21,9 @@ MusicBrainz entities differ: recording is the audio identity; a track is a posit
 7. For reporting use verified release-track length, then verified recording length, otherwise unknown. Preserve integer milliseconds and distinguish nominal full-song time from measured listening time.
 
 SQLite suggested tables: raw input references, artist, release_group, release, recording, release_track, lookup_cache, scrobble_mapping, user_override, run/checkpoint. Keep recording identity and context-dependent mappings separate. No SQLite dependency in domain logic.
+
+The release lookup implementation uses `lookup_cache` as its per-release checkpoint. The request key includes the schema version, entity, MBID, include parameters and format. The row holds the retrieval time and validated JSON response, or a bounded HTTP 404. `track_match` stores the decision and evidence per response revision, comparison key and artist/recording hints. Refresh replaces the response and dependent mappings in one SQLite transaction. A failed refresh preserves the previous checkpoint. Later exports can add track contexts using the cached response.
+
+The typed HTTP client uses one process-wide request gate. It serializes attempts, spaces starts by at least 1200 ms and applies service cooldowns to every caller. Transient errors get at most six attempts, with exponential backoff starting at five seconds, jitter, and any longer Retry-After interval. The CLI stops new requests after exhausted retries or a non-retryable HTTP error. Offline runs and planning open the cache read-only. Cross-process rate coordination is outside the gate's scope.
 
 Potential future correction module accepts caller-owned versioned adjustments and constraints (e.g. known campaign counts and earliest plausible release dates). It must not be required for ordinary metadata enrichment. No personal configuration defaults.

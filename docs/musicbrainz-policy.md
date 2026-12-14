@@ -16,3 +16,5 @@ Examples (JSON format):
     GET /ws/2/release-group/{id}?fmt=json
 
 Validate response shapes against official examples before relying on optional fields. Release-group earliest date may need a separate lookup. Track lengths and recording lengths may differ; missing values are legitimate.
+
+The milestone 2 fixtures follow the MusicBrainz JSON serializers for [releases](https://github.com/metabrainz/musicbrainz-server/blob/master/lib/MusicBrainz/Server/WebService/Serializer/JSON/2/Release.pm), [mediums and tracks](https://github.com/metabrainz/musicbrainz-server/blob/master/lib/MusicBrainz/Server/WebService/Serializer/JSON/2/Medium.pm), [recordings](https://github.com/metabrainz/musicbrainz-server/blob/master/lib/MusicBrainz/Server/WebService/Serializer/JSON/2/Recording.pm) and [release groups](https://github.com/metabrainz/musicbrainz-server/blob/master/lib/MusicBrainz/Server/WebService/Serializer/JSON/2/ReleaseGroup.pm).
