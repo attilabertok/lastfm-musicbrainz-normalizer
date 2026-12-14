@@ -9,9 +9,9 @@ The CLI imports scrobbles, inventories their supplied IDs and matches plays to M
 Install the .NET 11 SDK, then run these commands from the repository root.
 
 ```sh
-dotnet restore LastFmNormalizer.sln
-dotnet build LastFmNormalizer.sln --no-restore
-dotnet test --solution LastFmNormalizer.sln
+dotnet restore LastFmNormalizer.slnx
+dotnet build LastFmNormalizer.slnx --no-restore
+dotnet test --solution LastFmNormalizer.slnx
 dotnet run --project src/LastFmNormalizer.Cli -- inventory --help
 dotnet run --project src/LastFmNormalizer.Cli -- inventory tests/fixtures/scrobbles.json
 ```

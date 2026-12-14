@@ -1,0 +1,16 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/LastFmNormalizer.Cli/LastFmNormalizer.Cli.csproj" />
+    <Project Path="src/LastFmNormalizer.Core/LastFmNormalizer.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LastFmNormalizer.Cli.Tests.Functional/LastFmNormalizer.Cli.Tests.Functional.csproj" />
+    <Project Path="tests/LastFmNormalizer.Core.Tests.Integration/LastFmNormalizer.Core.Tests.Integration.csproj" />
+    <Project Path="tests/LastFmNormalizer.Core.Tests.Unit/LastFmNormalizer.Core.Tests.Unit.csproj" />
+  </Folder>
+</Solution>
