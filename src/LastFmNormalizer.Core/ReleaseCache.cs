@@ -48,17 +48,16 @@ internal sealed class ReleaseCache : IDisposable
     }
 
     // A null body is a 404. The key versions both the wire projection and the matching rules.
-    private static string RequestKey(Guid id) => $"v1/release/{id:D}?inc={MusicBrainzClient.Includes}&fmt=json";
-
-    public CacheEntry? Find(Guid id, DateTimeOffset now, bool includeBody)
+    public CacheEntry? Find(MetadataRequest request, DateTimeOffset now, bool includeBody)
     {
         if (connection is null) return null;
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT revision, retrieved_ms, body IS NOT NULL, CASE WHEN $includeBody THEN body END
-            FROM lookup_cache WHERE request = $key AND (body IS NOT NULL OR retrieved_ms > $cutoff)
+            FROM lookup_cache WHERE request = $key AND ((body IS NOT NULL AND $permanent) OR retrieved_ms > $cutoff)
             """;
-        command.Parameters.AddWithValue("$key", RequestKey(id));
+        command.Parameters.AddWithValue("$key", request.CacheKey);
+        command.Parameters.AddWithValue("$permanent", request.Id.HasValue);
         command.Parameters.AddWithValue("$includeBody", includeBody);
         command.Parameters.AddWithValue("$cutoff", now.ToUnixTimeMilliseconds() - (long)TimeSpan.FromDays(1).TotalMilliseconds);
         using var reader = command.ExecuteReader();
@@ -82,7 +81,7 @@ internal sealed class ReleaseCache : IDisposable
         return matches;
     }
 
-    public void Save(Guid id, CacheEntry entry, bool replace, Dictionary<string, MatchResult> newMatches, CancellationToken token)
+    public void Save(MetadataRequest request, CacheEntry entry, bool replace, Dictionary<string, MatchResult> newMatches, CancellationToken token)
     {
         using var transaction = connection!.BeginTransaction();
         if (replace)
@@ -93,7 +92,7 @@ internal sealed class ReleaseCache : IDisposable
                 INSERT OR REPLACE INTO lookup_cache (request, revision, retrieved_ms, body)
                 VALUES ($key, $revision, $retrieved, $body)
                 """;
-            lookup.Parameters.AddWithValue("$key", RequestKey(id));
+            lookup.Parameters.AddWithValue("$key", request.CacheKey);
             lookup.Parameters.AddWithValue("$revision", entry.Revision);
             lookup.Parameters.AddWithValue("$retrieved", entry.RetrievedAt.ToUnixTimeMilliseconds());
             lookup.Parameters.AddWithValue("$body", (object?)entry.Body ?? DBNull.Value);

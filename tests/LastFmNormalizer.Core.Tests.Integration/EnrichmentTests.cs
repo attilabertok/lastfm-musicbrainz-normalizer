@@ -56,14 +56,14 @@ public sealed class EnrichmentTests
     }
 
     [Test]
-    public async Task Plays_without_release_ids_are_reported_without_opening_a_database()
+    public async Task Invalid_hints_are_reported_without_opening_a_database()
     {
-        var raw = new Scrobble(1, "Duo", "Track", "", null, null, null);
+        var raw = new Scrobble(1, "Duo", "Track", "", null, "invalid", null);
         var plan = ReleasePlan.Create([new("export.json", 3, raw)]);
         using var http = new HttpClient(new StubHandler((_, _) => throw new InvalidOperationException("Unexpected request.")));
         var runner = new Enrichment(new(http, new(clock)), clock);
         var result = await runner.RunAsync(plan, Cache, EnrichmentMode.Online);
-        await Assert.That(result.Mappings.Single().Match.Status).IsEqualTo(MatchStatus.MissingReleaseId);
+        await Assert.That(result.Mappings.Single().Match.Status).IsEqualTo(MatchStatus.InvalidId);
         await Assert.That(File.Exists(Cache)).IsFalse();
     }
 
@@ -71,8 +71,9 @@ public sealed class EnrichmentTests
     public async Task A_cached_404_expires_and_an_offline_miss_can_later_be_resolved()
     {
         int calls = 0;
-        using var http = new HttpClient(new StubHandler((_, _) => Task.FromResult(++calls == 1
-            ? new HttpResponseMessage(HttpStatusCode.NotFound) : MusicBrainzClientTests.Success(First))));
+        using var http = new HttpClient(new StubHandler((request, _) => Task.FromResult(
+            IsSearch(request) ? EmptyRecordingSearch() : ++calls == 1
+                ? new HttpResponseMessage(HttpStatusCode.NotFound) : MusicBrainzClientTests.Success(First))));
         var runner = new Enrichment(new(http, new(clock)), clock);
         var plan = Plan(First);
         var first = await runner.RunAsync(plan, Cache, EnrichmentMode.Online);
@@ -118,8 +119,8 @@ public sealed class EnrichmentTests
     public async Task Exhausted_retries_are_resumable_and_new_track_contexts_use_the_same_cached_release()
     {
         bool recovered = false;
-        using var http = new HttpClient(new StubHandler((_, _) => Task.FromResult(recovered
-            ? MusicBrainzClientTests.Success(First) : new HttpResponseMessage(HttpStatusCode.BadGateway))));
+        using var http = new HttpClient(new StubHandler((request, _) => Task.FromResult(IsSearch(request)
+            ? EmptyRecordingSearch() : recovered ? MusicBrainzClientTests.Success(First) : new HttpResponseMessage(HttpStatusCode.BadGateway))));
         var runner = new Enrichment(new(http, new(clock)), clock);
         var plan = Plan(First);
         var failed = await runner.RunAsync(plan, Cache, EnrichmentMode.Online);
@@ -131,7 +132,12 @@ public sealed class EnrichmentTests
         var original = plan.Events.Single().Event;
         var later = ReleasePlan.Create([original with { Raw = original.Raw with { Track = "First Movement (Live)" } }]);
         var freshContext = await runner.RunAsync(later, Cache, EnrichmentMode.Online);
-        await Assert.That(freshContext.HttpRequests).IsEqualTo(0);
+        await Assert.That(freshContext.Lookups.Single(l => l.Entity == "release").Attempts).IsEqualTo(0);
+        await Assert.That(freshContext.Lookups.Single(l => l.Entity == "recordingSearch").Attempts).IsEqualTo(1);
         await Assert.That(freshContext.Mappings[0].Match.Status).IsEqualTo(MatchStatus.NotFound);
     }
+
+    private static bool IsSearch(HttpRequestMessage request) => request.RequestUri!.Query.Contains("query=");
+    private static HttpResponseMessage EmptyRecordingSearch() => new(HttpStatusCode.OK)
+        { Content = new StringContent("""{"count":0,"offset":0,"recordings":[]}""") };
 }

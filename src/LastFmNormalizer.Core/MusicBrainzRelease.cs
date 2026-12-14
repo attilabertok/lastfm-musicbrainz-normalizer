@@ -15,6 +15,8 @@ public sealed record Medium(int? Position, ReleaseTrack[]? Tracks, ReleaseTrack?
 }
 public sealed record ReleaseTrack(Guid Id, string Title, Recording Recording, int? Position, long? Length,
     ArtistCredit[]? ArtistCredit = null);
-public sealed record Recording(Guid Id, long? Length, ArtistCredit[]? ArtistCredit);
+public sealed record Recording(Guid Id, long? Length, ArtistCredit[]? ArtistCredit, string? Title = null,
+    RecordingRelease[]? Releases = null);
+public sealed record RecordingRelease(Guid Id, string Title);
 public sealed record ArtistCredit(string? Name, Artist Artist, string? Joinphrase);
 public sealed record Artist(Guid Id, string Name);

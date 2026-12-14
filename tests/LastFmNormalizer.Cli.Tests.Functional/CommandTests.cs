@@ -119,7 +119,9 @@ public sealed class CommandTests : IDisposable
         await Assert.That(code).IsEqualTo(0);
         using var json = JsonDocument.Parse(output.ToString());
         var report = json.RootElement;
-        await Assert.That(report.GetProperty("lookups").GetArrayLength()).IsEqualTo(1);
+        var lookups = report.GetProperty("lookups").EnumerateArray().ToArray();
+        await Assert.That(lookups.Count(l => l.GetProperty("entity").GetString() == "release")).IsEqualTo(1);
+        await Assert.That(lookups.All(l => l.GetProperty("status").GetString() == "offlineMiss")).IsTrue();
         await Assert.That(report.GetProperty("httpRequests").GetInt32()).IsEqualTo(0);
         var mappings = report.GetProperty("mappings");
         await Assert.That(mappings.GetArrayLength()).IsEqualTo(3);
@@ -145,6 +147,48 @@ public sealed class CommandTests : IDisposable
         {
             File.Delete(cache);
         }
+    }
+
+    [Test]
+    public async Task Review_groups_occurrences_and_a_scoped_manual_mapping_applies_on_the_next_offline_run()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "scrobbles.json");
+        var mappingFile = Path.GetTempFileName();
+        var cache = mappingFile + ".db";
+        try
+        {
+            var reviewCode = await command.RunAsync(["review", path, "--cache", cache]);
+            await Assert.That(reviewCode).IsEqualTo(0);
+            using var review = JsonDocument.Parse(output.ToString());
+            var items = review.RootElement.GetProperty("items");
+            await Assert.That(items.GetArrayLength()).IsEqualTo(2);
+            await Assert.That(items[0].GetProperty("occurrences").GetArrayLength()).IsEqualTo(2);
+            var scope = items[0].GetProperty("scope");
+            const string selected = "99999999-9999-4999-8999-999999999999";
+            await File.WriteAllTextAsync(mappingFile, JsonSerializer.Serialize(new { schemaVersion = 1,
+                mappings = new[] { new { scope, recordingId = selected, reason = "Checked the edition booklet." } } }));
+
+            output.GetStringBuilder().Clear();
+            var code = await command.RunAsync(["enrich", path, "--offline", "--cache", cache, "--mappings", mappingFile]);
+            await Assert.That(code).IsEqualTo(0);
+            using var enriched = JsonDocument.Parse(output.ToString());
+            var report = enriched.RootElement;
+            var match = report.GetProperty("mappings")[0].GetProperty("match");
+            await Assert.That(match.GetProperty("status").GetString()).IsEqualTo("manual");
+            await Assert.That(match.GetProperty("manual").GetProperty("recordingId").GetString()).IsEqualTo(selected);
+            await Assert.That(match.GetProperty("verified").ValueKind).IsEqualTo(JsonValueKind.Null);
+            await Assert.That(report.GetProperty("mappings")[0].GetProperty("event").GetProperty("raw").GetProperty("trackMbid").GetString())
+                .IsEqualTo("22222222-2222-4222-8222-222222222222");
+            await Assert.That(report.GetProperty("coverage").GetProperty("rows").GetProperty("manual").GetInt32()).IsEqualTo(2);
+            await Assert.That(report.GetProperty("coverage").GetProperty("trackKeys").GetProperty("manual").GetInt32()).IsEqualTo(1);
+            await Assert.That(report.GetProperty("httpRequests").GetInt32()).IsEqualTo(0);
+            output.GetStringBuilder().Clear();
+            await command.RunAsync(["review", path, "--cache", cache, "--mappings", mappingFile]);
+            using var next = JsonDocument.Parse(output.ToString());
+            await Assert.That(next.RootElement.GetProperty("items").GetArrayLength()).IsEqualTo(1);
+            await Assert.That(File.Exists(cache)).IsFalse();
+        }
+        finally { File.Delete(mappingFile); }
     }
 
     [Test]

@@ -6,6 +6,7 @@ namespace LastFmNormalizer.Core;
 
 public enum LookupStatus { Found, NotFound, InvalidResponse, RequestFailed, TransientFailure, OfflineMiss, Deferred }
 public sealed record ReleaseLookup(LookupStatus Status, MusicBrainzRelease? Release, string? Body, string Evidence, int Attempts);
+internal sealed record MetadataResponse(LookupStatus Status, string? Body, string Evidence, int Attempts);
 
 public sealed class MusicBrainzClient
 {
@@ -14,7 +15,7 @@ public sealed class MusicBrainzClient
     private static readonly string UserAgent = $"LastFmMusicBrainzNormalizer/{typeof(MusicBrainzClient).Assembly.GetName().Version!.ToString(3)} " +
         "(https://github.com/attilabertok/lastfm-musicbrainz-normalizer)";
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false });
-    private static readonly JsonSerializerOptions WireFormat = new()
+    internal static readonly JsonSerializerOptions WireFormat = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.KebabCaseLower,
         NumberHandling = JsonNumberHandling.AllowReadingFromString
@@ -27,17 +28,24 @@ public sealed class MusicBrainzClient
     public async Task<ReleaseLookup> LookupReleaseAsync(Guid id, CancellationToken token = default)
     {
         if (id == Guid.Empty) throw new ArgumentException("A release MBID is required.", nameof(id));
+        var response = await RequestAsync(MetadataRequest.Release(id), token).ConfigureAwait(false);
+        return response.Status == LookupStatus.Found ? ParseRelease(id, response.Body!, response.Attempts)
+            : new(response.Status, null, null, response.Evidence, response.Attempts);
+    }
+
+    internal async Task<MetadataResponse> RequestAsync(MetadataRequest request, CancellationToken token)
+    {
         for (int attempt = 1; ; attempt++)
         {
-            var lookup = await gate.RunAsync(() => SendAsync(id, attempt, token), token).ConfigureAwait(false);
+            var lookup = await gate.RunAsync(() => SendAsync(request, attempt, token), token).ConfigureAwait(false);
             if (lookup.Status != LookupStatus.TransientFailure || attempt == MaxAttempts)
                 return lookup;
         }
     }
 
-    private async Task<(ReleaseLookup, TimeSpan)> SendAsync(Guid id, int attempt, CancellationToken token)
+    private async Task<(MetadataResponse, TimeSpan)> SendAsync(MetadataRequest lookup, int attempt, CancellationToken token)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://musicbrainz.org/ws/2/release/{id:D}?inc={Includes}&fmt=json");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://musicbrainz.org/ws/2/" + lookup.Path);
         request.Headers.UserAgent.ParseAdd(UserAgent);
         try
         {
@@ -45,31 +53,31 @@ public sealed class MusicBrainzClient
             if (response.StatusCode == HttpStatusCode.OK)
             {
                 var body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
-                return (ParseRelease(id, body, attempt), TimeSpan.Zero);
+                return (new(LookupStatus.Found, body, "MusicBrainz returned HTTP 200.", attempt), TimeSpan.Zero);
             }
-            var evidence = $"Release lookup returned HTTP {(int)response.StatusCode}.";
+            var evidence = $"MusicBrainz returned HTTP {(int)response.StatusCode}.";
             if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.RequestTimeout || (int)response.StatusCode >= 500)
             {
                 var retry = response.Headers.RetryAfter;
                 return Transient(evidence, retry?.Delta ?? (retry?.Date - gate.Clock.GetUtcNow()));
             }
             var status = response.StatusCode == HttpStatusCode.NotFound ? LookupStatus.NotFound : LookupStatus.RequestFailed;
-            return (new(status, null, null, evidence, attempt), TimeSpan.Zero);
+            return (new(status, null, evidence, attempt), TimeSpan.Zero);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            return Transient("Release lookup timed out.", null);
+            return Transient("MusicBrainz request timed out.", null);
         }
         catch (HttpRequestException)
         {
             token.ThrowIfCancellationRequested();
-            return Transient("Network error during release lookup.", null);
+            return Transient("Network error during MusicBrainz request.", null);
         }
 
-        (ReleaseLookup, TimeSpan) Transient(string evidence, TimeSpan? retryAfter)
+        (MetadataResponse, TimeSpan) Transient(string evidence, TimeSpan? retryAfter)
         {
             var backoff = TimeSpan.FromSeconds(5 * (1 << (attempt - 1)) + Random.Shared.NextDouble());
-            return (new(LookupStatus.TransientFailure, null, null, evidence, attempt),
+            return (new(LookupStatus.TransientFailure, null, evidence, attempt),
                 retryAfter > backoff ? retryAfter.Value : backoff);
         }
     }
@@ -98,6 +106,6 @@ public sealed class MusicBrainzClient
         && track.Recording is { } recording && recording.Id != Guid.Empty && recording.Length is not < 0
         && track.Length is not < 0 && ValidCredits(track.ArtistCredit) && ValidCredits(recording.ArtistCredit);
 
-    private static bool ValidCredits(ArtistCredit[]? credits) => credits is null ||
+    internal static bool ValidCredits(ArtistCredit[]? credits) => credits is null ||
         credits.All(c => c?.Artist is { } a && a.Id != Guid.Empty && !string.IsNullOrWhiteSpace(a.Name));
 }

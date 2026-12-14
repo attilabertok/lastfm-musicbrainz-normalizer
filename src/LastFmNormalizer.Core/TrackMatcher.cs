@@ -52,10 +52,10 @@ public static class TrackMatcher
                     match.Recording.Length.HasValue ? "recording" : "unknown"));
     }
 
-    private static bool SameText(string? left, string? right) =>
+    internal static bool SameText(string? left, string? right) =>
         left is not null && right is not null && ComparisonKey.Normalize(left) == ComparisonKey.Normalize(right);
 
-    private static bool MatchesCredit(string source, ArtistCredit[] credits) =>
+    internal static bool MatchesCredit(string source, ArtistCredit[] credits) =>
         SameText(source, string.Concat(credits.Select(c => (c.Name ?? c.Artist.Name) + c.Joinphrase))) ||
         SameText(source, string.Concat(credits.Select(c => c.Artist.Name + c.Joinphrase)));
 

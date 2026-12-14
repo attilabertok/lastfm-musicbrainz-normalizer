@@ -4,9 +4,10 @@ namespace LastFmNormalizer.Core;
 
 public enum EnrichmentMode { Online, Offline, Refresh }
 public sealed record PlannedLookup(Guid ReleaseId, string Action, LookupStatus? CachedStatus);
-public sealed record LookupReport(Guid ReleaseId, LookupStatus Status, string Origin, int Attempts,
-    DateTimeOffset? RetrievedAt, string Evidence);
-public sealed record EventMapping(SourceEvent Event, Guid? ReleaseId, MatchResult Match);
+public sealed record LookupReport(Guid? ReleaseId, LookupStatus Status, string Origin, int Attempts,
+    DateTimeOffset? RetrievedAt, string Evidence, string Entity, Guid? EntityId, string Request);
+public sealed record EventMapping(SourceEvent Event, Guid? ReleaseId, MatchResult Match, IReadOnlyList<string>? Requests = null,
+    MatchResult? PriorMatch = null);
 public sealed record EnrichmentResult(IReadOnlyList<LookupReport> Lookups, IReadOnlyList<EventMapping> Mappings)
 {
     public int HttpRequests => Lookups.Sum(l => l.Attempts);
@@ -26,7 +27,7 @@ public sealed class Enrichment(MusicBrainzClient client, TimeProvider clock)
         foreach (var id in plan.ReleaseIds)
         {
             token.ThrowIfCancellationRequested();
-            var entry = cache.Find(id, clock.GetUtcNow(), includeBody: false);
+            var entry = cache.Find(MetadataRequest.Release(id), clock.GetUtcNow(), includeBody: false);
             lookups.Add(entry is null ? new(id, "lookup", null)
                 : new(id, "useCache", entry.Found ? LookupStatus.Found : LookupStatus.NotFound));
         }
@@ -41,53 +42,51 @@ public sealed class Enrichment(MusicBrainzClient client, TimeProvider clock)
         foreach (var (index, item) in batches[null])
         {
             token.ThrowIfCancellationRequested();
-            mappings[index] = new(item.Event, null, item.Issue!);
+            mappings[index] = new(item.Event, null, item.Issue!, [], item.PriorMatch);
         }
-        if (plan.ReleaseIds.Count == 0) return new([], mappings);
+        if (plan.ReleaseIds.Count == 0 && !mappings.Any(RecordingFallback.Eligible)) return new([], mappings);
 
         using var cache = new ReleaseCache(cachePath, writable: mode != EnrichmentMode.Offline);
-        var lookups = new List<LookupReport>();
-        bool stopRequests = false;
+        var session = new LookupSession(client, cache, clock, mode);
         foreach (var id in plan.ReleaseIds)
         {
             token.ThrowIfCancellationRequested();
-            var entry = mode == EnrichmentMode.Refresh ? null : cache.Find(id, clock.GetUtcNow(), includeBody: true);
-            bool fromCache = entry is not null;
-            var lookup = await GetLookupAsync(id, entry, mode, stopRequests, token).ConfigureAwait(false);
-            bool cacheable = lookup.Status is LookupStatus.Found or LookupStatus.NotFound;
-            if (lookup.Status is LookupStatus.TransientFailure or LookupStatus.RequestFailed)
-                stopRequests = true;
-            DateTimeOffset? retrieved = entry?.RetrievedAt ?? (lookup.Attempts > 0 ? clock.GetUtcNow() : null);
-            lookups.Add(new(id, lookup.Status, fromCache ? "cache" : lookup.Attempts > 0 ? "network" : "none",
-                lookup.Attempts, retrieved, lookup.Evidence));
-
-            var saved = entry is not null && cacheable ? cache.ReadMatches(entry.Revision, token) : [];
+            var lookup = await session.ReleaseAsync(id, token).ConfigureAwait(false);
+            var saved = lookup.Stored && lookup.Entry is not null && lookup.Report.Status == LookupStatus.Found
+                ? cache.ReadMatches(lookup.Entry.Revision, token) : [];
             var added = MatchEvents(batches[id], lookup, saved, mappings, token);
-            if (mode != EnrichmentMode.Offline && cacheable && (!fromCache || added.Count > 0))
-            {
-                entry ??= new(Guid.NewGuid().ToString("N"), retrieved!.Value, lookup.Status == LookupStatus.Found, lookup.Body);
-                cache.Save(id, entry, !fromCache, added, token);
-            }
+            session.Checkpoint(lookup, added, token);
+        }
+        var fallback = new RecordingFallback(session);
+        var remaining = mappings.Index().Where(row => RecordingFallback.Eligible(row.Item))
+            .GroupBy(row => (row.Item.ReleaseId, Context: MatchContext.For(row.Item.Event.Raw)));
+        foreach (var group in remaining)
+        {
+            var first = group.First().Item;
+            var requests = first.Requests?.ToList() ?? [];
+            var match = await fallback.ResolveAsync(first.Event.Raw, requests, token).ConfigureAwait(false);
+            foreach (var (index, mapping) in group)
+                mappings[index] = mapping with { Match = match, Requests = requests, PriorMatch = mapping.ReleaseId.HasValue ? mapping.Match : null };
         }
         token.ThrowIfCancellationRequested();
-        return new(lookups, mappings);
+        return new(session.Reports, mappings);
     }
 
-    private async Task<ReleaseLookup> GetLookupAsync(Guid id, CacheEntry? entry, EnrichmentMode mode,
-        bool stopRequests, CancellationToken token)
+    internal static MatchResult MatchRecording(Scrobble play, Recording recording)
     {
-        if (entry is not null)
-            return entry.Found ? MusicBrainzClient.ParseRelease(id, entry.Body!, 0)
-                : new(LookupStatus.NotFound, null, null, "Cached HTTP 404 for this release.", 0);
-        if (mode == EnrichmentMode.Offline)
-            return new(LookupStatus.OfflineMiss, null, null, "No usable cached release lookup.", 0);
-        if (stopRequests)
-            return new(LookupStatus.Deferred, null, null, "Lookup deferred after a service failure.", 0);
-        return await client.LookupReleaseAsync(id, token).ConfigureAwait(false);
+        if (!TrackMatcher.SameText(play.Track, recording.Title))
+            return new(MatchStatus.Conflicting, "Recording title differs from the source track.");
+        if (recording.ArtistCredit is not { Length: > 0 } credits)
+            return new(MatchStatus.InsufficientEvidence, "Recording artist credit is missing.");
+        if (!TrackMatcher.MatchesCredit(play.Artist, credits) ||
+            (Mbid.Optional(play.ArtistMbid) is { } artist && !credits.Any(c => c.Artist.Id == artist)))
+            return new(MatchStatus.Conflicting, "Recording artist credit disagrees with the source.");
+        return new(MatchStatus.Resolved, "Verified recording ID, title and artist credit.",
+            Recording: new(recording.Id, recording.Length));
     }
 
     private static Dictionary<string, MatchResult> MatchEvents(IEnumerable<(int Index, PlannedEvent Item)> batch,
-        ReleaseLookup lookup, Dictionary<string, MatchResult> saved, EventMapping[] mappings, CancellationToken token)
+        LookupDocument<MusicBrainzRelease> lookup, Dictionary<string, MatchResult> saved, EventMapping[] mappings, CancellationToken token)
     {
         var added = new Dictionary<string, MatchResult>();
         foreach (var group in batch.GroupBy(row => MatchContext.For(row.Item.Event.Raw)))
@@ -95,20 +94,20 @@ public sealed class Enrichment(MusicBrainzClient client, TimeProvider clock)
             var key = JsonSerializer.Serialize(group.Key);
             if (!saved.TryGetValue(key, out var result))
             {
-                result = lookup.Release is { } release ? TrackMatcher.Match(group.First().Item.Event.Raw, release)
-                    : Unresolved(lookup);
+                result = lookup.Value is { } release ? TrackMatcher.Match(group.First().Item.Event.Raw, release)
+                    : Unresolved(lookup.Report);
                 added.Add(key, result);
             }
             foreach (var (index, item) in group)
             {
                 token.ThrowIfCancellationRequested();
-                mappings[index] = new(item.Event, item.ReleaseId, result);
+                mappings[index] = new(item.Event, item.ReleaseId, result, [lookup.Report.Request]);
             }
         }
         return added;
     }
 
-    private static MatchResult Unresolved(ReleaseLookup lookup) => new(lookup.Status switch
+    internal static MatchResult Unresolved(LookupReport lookup) => new(lookup.Status switch
     {
         LookupStatus.NotFound => MatchStatus.NotFound,
         LookupStatus.OfflineMiss => MatchStatus.OfflineMiss,
@@ -124,4 +123,6 @@ public sealed class Enrichment(MusicBrainzClient client, TimeProvider clock)
         internal static MatchContext For(Scrobble play) =>
             new(ComparisonKey.ForTrack(play), Mbid.Optional(play.ArtistMbid), Mbid.Optional(play.TrackMbid));
     }
+
+    internal static string ContextKey(Scrobble play) => JsonSerializer.Serialize(MatchContext.For(play));
 }

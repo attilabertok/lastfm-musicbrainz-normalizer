@@ -38,9 +38,12 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
                     context.Remaining.Raw.Any() ? Task.FromResult(UsageError()) : WritePlanAsync(settings, token))
                 .WithDescription("Plan distinct MusicBrainz release lookups without making requests.");
             config.AddAsyncDelegate<EnrichSettings>("enrich", (context, settings, token) =>
-                    context.Remaining.Raw.Any() ? Task.FromResult(UsageError()) : WriteEnrichmentAsync(settings, token))
-                .WithDescription("Match source plays to tracks on MusicBrainz releases.")
+                    context.Remaining.Raw.Any() ? Task.FromResult(UsageError()) : WriteEnrichmentAsync(settings, settings.Mode, false, token))
+                .WithDescription("Resolve release tracks and recordings using MusicBrainz.")
                 .WithExample("enrich", "tests/fixtures/scrobbles.json", "--offline");
+            config.AddAsyncDelegate<PlanSettings>("review", (context, settings, token) =>
+                    context.Remaining.Raw.Any() ? Task.FromResult(UsageError()) : WriteEnrichmentAsync(settings, EnrichmentMode.Offline, true, token))
+                .WithDescription("Review unresolved plays, conflicting identities and cached evidence offline.");
             config.AddAsyncDelegate<Settings>("inventory", (context, settings, token) =>
                     context.Remaining.Raw.Any()
                         ? Task.FromResult(UsageError())
@@ -61,9 +64,14 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
         {
             return 130;
         }
-        catch (Exception ex) when (ex is SqliteException or UnauthorizedAccessException or IOException or InvalidDataException)
+        catch (InvalidDataException ex)
         {
-            await error.WriteLineAsync("Cannot read or write local data. Check the input, --cache path and file permissions.");
+            await error.WriteLineAsync(ex.Message);
+            return 1;
+        }
+        catch (Exception ex) when (ex is SqliteException or UnauthorizedAccessException or IOException)
+        {
+            await error.WriteLineAsync("Cannot read or write local data. Check the input, mappings file, cache path and permissions.");
             return 1;
         }
     }
@@ -73,7 +81,7 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
 
     private int UsageError()
     {
-        CreateConsole(error).MarkupLine("Usage: [bold]LastFmNormalizer.Cli <inventory|plan|enrich> <input>[/]  (see --help)");
+        CreateConsole(error).MarkupLine("Usage: [bold]LastFmNormalizer.Cli <inventory|plan|enrich|review> <input>[/]  (see --help)");
         return 2;
     }
 
@@ -93,32 +101,46 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
 
     private async Task<int> WritePlanAsync(PlanSettings settings, CancellationToken token)
     {
-        var input = await InputLoader.ImportAsync(settings.Input, token);
-        var plan = ReleasePlan.Create(input.Events, token);
+        var (input, plan) = await PrepareAsync(settings, token);
         var report = new
         {
-            SchemaVersion = 1, input.Sources, input.Diagnostics,
+            SchemaVersion = 2, input.Sources, input.Diagnostics,
             Plan = new
             {
                 plan.Occurrences, plan.TrackKeys,
                 Releases = new Enrichment().DescribePlan(plan, settings.Cache, token),
-                Skipped = plan.Events.Where(e => e.Issue is not null).Select(e => new { e.Event.Source, e.Event.RowNumber, e.Issue })
+                Skipped = plan.Events.Where(e => e.Issue is not null && e.Issue.Status != MatchStatus.MissingReleaseId)
+                    .Select(e => new { e.Event.Source, e.Event.RowNumber, e.Issue })
             }
         };
         await WriteJsonAsync(report, token);
         return input.Diagnostics.Count == 0 ? 0 : 1;
     }
 
-    private async Task<int> WriteEnrichmentAsync(EnrichSettings settings, CancellationToken token)
+    private static async Task<(ImportResult, ReleasePlan)> PrepareAsync(PlanSettings settings, CancellationToken token)
     {
         var input = await InputLoader.ImportAsync(settings.Input, token);
         var plan = ReleasePlan.Create(input.Events, token);
-        var mode = settings.Offline ? EnrichmentMode.Offline : settings.Refresh ? EnrichmentMode.Refresh : EnrichmentMode.Online;
+        if (settings.Mappings is { } path)
+            plan = (await ManualMappings.LoadAsync(path, token)).Apply(plan, token);
+        return (input, plan);
+    }
+
+    private async Task<int> WriteEnrichmentAsync(PlanSettings settings, EnrichmentMode mode, bool review, CancellationToken token)
+    {
+        var (input, plan) = await PrepareAsync(settings, token);
         var result = await new Enrichment().RunAsync(plan, settings.Cache, mode, token);
-        await WriteJsonAsync(new
+        var coverage = MatchCoverage.Create(result.Mappings, token);
+        if (review)
         {
-            SchemaVersion = 1, Mode = mode, input.Sources, input.Diagnostics, result.HttpRequests, result.Lookups, result.Mappings
-        }, token);
+            await WriteJsonAsync(new { SchemaVersion = 1, input.Sources, input.Diagnostics, Coverage = coverage,
+                result.Lookups, Items = coverage.Review(result.Mappings, token) }, token);
+        }
+        else
+        {
+            await WriteJsonAsync(new { SchemaVersion = 2, Mode = mode, input.Sources, input.Diagnostics, result.HttpRequests,
+                result.Lookups, Coverage = coverage, result.Mappings }, token);
+        }
         return input.Diagnostics.Count == 0 && !result.HasErrors ? 0 : 1;
     }
 
@@ -139,12 +161,16 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
     private class PlanSettings : Settings
     {
         [CommandOption("--cache <path>")]
-        [Description("Path to the SQLite release cache.")]
+        [Description("Path to the SQLite metadata cache.")]
         public string Cache { get; init; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "LastFmNormalizer", "cache.db");
 
-        public override ValidationResult Validate() => string.IsNullOrWhiteSpace(Cache)
-            ? ValidationResult.Error("A cache path is required.") : base.Validate();
+        [CommandOption("--mappings <path>")]
+        [Description("Apply a local version 1 manual mappings JSON file.")]
+        public string? Mappings { get; init; }
+
+        public override ValidationResult Validate() => string.IsNullOrWhiteSpace(Cache) || (Mappings is not null && string.IsNullOrWhiteSpace(Mappings))
+            ? ValidationResult.Error("Expected a file path.") : base.Validate();
     }
 
     private sealed class EnrichSettings : PlanSettings
@@ -156,6 +182,8 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
         [CommandOption("--refresh")]
         [Description("Request fresh release metadata and update the cache.")]
         public bool Refresh { get; init; }
+
+        internal EnrichmentMode Mode => Offline ? EnrichmentMode.Offline : Refresh ? EnrichmentMode.Refresh : EnrichmentMode.Online;
 
         public override ValidationResult Validate() => Offline && Refresh
             ? ValidationResult.Error("Choose either offline or refresh.") : base.Validate();

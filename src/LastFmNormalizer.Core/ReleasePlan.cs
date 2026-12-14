@@ -1,6 +1,6 @@
 namespace LastFmNormalizer.Core;
 
-public sealed record PlannedEvent(SourceEvent Event, Guid? ReleaseId, MatchResult? Issue);
+public sealed record PlannedEvent(SourceEvent Event, Guid? ReleaseId, MatchResult? Issue, MatchResult? PriorMatch = null);
 
 public sealed record ReleasePlan(IReadOnlyList<PlannedEvent> Events, int TrackKeys, IReadOnlyList<Guid> ReleaseIds)
 {
