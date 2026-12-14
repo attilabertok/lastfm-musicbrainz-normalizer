@@ -110,6 +110,32 @@ public sealed class CommandTests : IDisposable
     }
 
     [Test]
+    public async Task Plan_shows_recording_lookup_and_conditional_searches_once_for_repeated_plays()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            const string recordingId = "22222222-2222-4222-8222-222222222222";
+            var play = new { timestamp = 1, artist = "Duo", album = "Suite", track = "Echo", trackMbid = recordingId };
+            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(new[] { play, play }));
+            var code = await command.RunAsync(["plan", path, "--cache", path + ".db"]);
+            await Assert.That(code).IsEqualTo(0);
+            using var json = JsonDocument.Parse(output.ToString());
+            var plan = json.RootElement.GetProperty("plan");
+            await Assert.That(plan.TryGetProperty("requests", out var requests)).IsTrue();
+            var steps = requests.EnumerateArray().ToArray();
+            await Assert.That(steps.Select(s => s.GetProperty("entity").GetString()!)).IsEquivalentTo(
+                new[] { "recording", "releaseSearch", "recordingSearch" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            await Assert.That(steps[0].GetProperty("entityId").GetString()).IsEqualTo(recordingId);
+            await Assert.That(steps.Select(s => s.GetProperty("conditional").GetBoolean())).IsEquivalentTo(
+                new[] { false, true, true }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            await Assert.That(steps.All(s => s.GetProperty("action").GetString() == "lookup")).IsTrue();
+            await Assert.That(File.Exists(path + ".db")).IsFalse();
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test]
     public async Task Offline_enrichment_of_an_uncached_fixture_reports_each_play_without_creating_a_cache()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "scrobbles.json");

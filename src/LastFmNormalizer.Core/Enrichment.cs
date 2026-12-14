@@ -2,10 +2,10 @@ using System.Text.Json;
 
 namespace LastFmNormalizer.Core;
 
-public enum EnrichmentMode { Online, Offline, Refresh }
+public enum EnrichmentMode { Online, Offline, Refresh, Review }
 public sealed record PlannedLookup(Guid ReleaseId, string Action, LookupStatus? CachedStatus);
 public sealed record LookupReport(Guid? ReleaseId, LookupStatus Status, string Origin, int Attempts,
-    DateTimeOffset? RetrievedAt, string Evidence, string Entity, Guid? EntityId, string Request);
+    DateTimeOffset? RetrievedAt, string Evidence, string Entity, Guid? EntityId, string Request, bool IsStale = false);
 public sealed record EventMapping(SourceEvent Event, Guid? ReleaseId, MatchResult Match, IReadOnlyList<string>? Requests = null,
     MatchResult? PriorMatch = null);
 public sealed record EnrichmentResult(IReadOnlyList<LookupReport> Lookups, IReadOnlyList<EventMapping> Mappings)
@@ -27,8 +27,9 @@ public sealed class Enrichment(MusicBrainzClient client, TimeProvider clock)
         foreach (var id in plan.ReleaseIds)
         {
             token.ThrowIfCancellationRequested();
-            var entry = cache.Find(MetadataRequest.Release(id), clock.GetUtcNow(), includeBody: false);
-            lookups.Add(entry is null ? new(id, "lookup", null)
+            var request = MetadataRequest.Release(id);
+            var entry = cache.Find(request, includeBody: false);
+            lookups.Add(entry is null || entry.IsStale(request, clock.GetUtcNow()) ? new(id, "lookup", null)
                 : new(id, "useCache", entry.Found ? LookupStatus.Found : LookupStatus.NotFound));
         }
         return lookups;
@@ -46,7 +47,7 @@ public sealed class Enrichment(MusicBrainzClient client, TimeProvider clock)
         }
         if (plan.ReleaseIds.Count == 0 && !mappings.Any(RecordingFallback.Eligible)) return new([], mappings);
 
-        using var cache = new ReleaseCache(cachePath, writable: mode != EnrichmentMode.Offline);
+        using var cache = new ReleaseCache(cachePath, writable: mode is EnrichmentMode.Online or EnrichmentMode.Refresh);
         var session = new LookupSession(client, cache, clock, mode);
         foreach (var id in plan.ReleaseIds)
         {

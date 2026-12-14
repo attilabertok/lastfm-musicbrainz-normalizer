@@ -44,12 +44,14 @@ internal sealed class LookupSession(MusicBrainzClient client, ReleaseCache cache
     {
         token.ThrowIfCancellationRequested();
         if (responses.TryGetValue(request, out var previous)) return (LookupDocument<T>)previous;
-        var entry = mode == EnrichmentMode.Refresh ? null : cache.Find(request, clock.GetUtcNow(), includeBody: true);
+        var entry = mode == EnrichmentMode.Refresh ? null : cache.Find(request, includeBody: true);
+        bool stale = entry?.IsStale(request, clock.GetUtcNow()) == true;
+        if (stale && mode != EnrichmentMode.Review) entry = null;
         var stored = entry is not null;
         MetadataResponse response;
         if (entry is not null)
             response = new(entry.Found ? LookupStatus.Found : LookupStatus.NotFound, entry.Body, entry.Found ? "Cached response." : "Cached HTTP 404.", 0);
-        else if (mode == EnrichmentMode.Offline)
+        else if (mode is EnrichmentMode.Offline or EnrichmentMode.Review)
             response = new(LookupStatus.OfflineMiss, null, "No current cached response.", 0);
         else if (stopRequests)
             response = new(LookupStatus.Deferred, null, "Request deferred after a service failure.", 0);
@@ -70,7 +72,7 @@ internal sealed class LookupSession(MusicBrainzClient client, ReleaseCache cache
             entry = new(Guid.NewGuid().ToString("N"), retrieved!.Value, value is not null, response.Body);
         var report = new LookupReport(request.Entity == "release" ? request.Id : null, response.Status,
             stored ? "cache" : response.Attempts > 0 ? "network" : "none", response.Attempts, retrieved, response.Evidence,
-            request.Entity, request.Id, request.Path);
+            request.Entity, request.Id, request.Path, stored && stale);
         Reports.Add(report);
         var document = new LookupDocument<T>(request, value, report, entry, stored);
         responses.Add(request, document);
@@ -79,7 +81,7 @@ internal sealed class LookupSession(MusicBrainzClient client, ReleaseCache cache
 
     public void Checkpoint<T>(LookupDocument<T> doc, Dictionary<string, MatchResult> matches, CancellationToken token) where T : class
     {
-        if (mode == EnrichmentMode.Offline || doc.Entry is null || (doc.Stored && matches.Count == 0)
+        if (mode is EnrichmentMode.Offline or EnrichmentMode.Review || doc.Entry is null || (doc.Stored && matches.Count == 0)
             || doc.Report.Status is not (LookupStatus.Found or LookupStatus.NotFound)) return;
         cache.Save(doc.Request, doc.Entry, !doc.Stored, matches, token);
         doc.Stored = true;

@@ -26,4 +26,8 @@ The release lookup implementation uses `lookup_cache` as its per-release checkpo
 
 The typed HTTP client uses one process-wide request gate. It serializes attempts, spaces starts by at least 1200 ms and applies service cooldowns to every caller. Transient errors get at most six attempts, with exponential backoff starting at five seconds, jitter, and any longer Retry-After interval. The CLI stops new requests after exhausted retries or a non-retryable HTTP error. Offline runs and planning open the cache read-only. Cross-process rate coordination is outside the gate's scope.
 
+Recording lookups and individual search pages share the same request gate and SQLite checkpoint format as release lookups. Search reads at most five pages of up to 25 hits each. The matcher retains candidates for review when pagination is incomplete, names have incompatible artist identities or several candidates remain plausible. Each selected search candidate requires an ID lookup before assignment.
+
+Planning replays the resolver against current cache entries. Once a play needs an uncached response, its later known steps are conditional. Review replays the same resolver read-only against the most recent stored responses, retaining their timestamps and flagging expired entries. A versioned local mappings file can override an exact scope before requests are scheduled. See the [data contract](data-contract.md#manual-mappings-json-v1).
+
 Potential future correction module accepts caller-owned versioned adjustments and constraints (e.g. known campaign counts and earliest plausible release dates). It must not be required for ordinary metadata enrichment. No personal configuration defaults.

@@ -7,4 +7,4 @@
 5. Optional generic historical adjustment contract, separate from metadata resolution; prove count conservation for redistribution and leave raw reports unchanged.
 6. Optimize only after measured workloads; evaluate data dump and additional metadata later.
 
-Milestones 1 and 2 are implemented. The release-based enrichment command and its offline examples are documented in the [README](../README.md). Recording lookups, text search and manual review are scheduled for milestone 3.
+Milestones 1 through 3 are implemented. The [README](../README.md#review-unresolved-plays) shows how to plan lookups, enrich plays and review manual mappings. The [feature ledger](feature-ledger.md) records Milestone 3 verification. Milestone 4 adds duration and release-date reports.

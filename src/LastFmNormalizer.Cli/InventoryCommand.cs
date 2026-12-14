@@ -36,13 +36,13 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
             config.CancellationExitCode(130);
             config.AddAsyncDelegate<PlanSettings>("plan", (context, settings, token) =>
                     context.Remaining.Raw.Any() ? Task.FromResult(UsageError()) : WritePlanAsync(settings, token))
-                .WithDescription("Plan distinct MusicBrainz release lookups without making requests.");
+                .WithDescription("Plan distinct MusicBrainz lookups and conditional searches using the local cache.");
             config.AddAsyncDelegate<EnrichSettings>("enrich", (context, settings, token) =>
-                    context.Remaining.Raw.Any() ? Task.FromResult(UsageError()) : WriteEnrichmentAsync(settings, settings.Mode, false, token))
+                    context.Remaining.Raw.Any() ? Task.FromResult(UsageError()) : WriteEnrichmentAsync(settings, settings.Mode, token))
                 .WithDescription("Resolve release tracks and recordings using MusicBrainz.")
                 .WithExample("enrich", "tests/fixtures/scrobbles.json", "--offline");
             config.AddAsyncDelegate<PlanSettings>("review", (context, settings, token) =>
-                    context.Remaining.Raw.Any() ? Task.FromResult(UsageError()) : WriteEnrichmentAsync(settings, EnrichmentMode.Offline, true, token))
+                    context.Remaining.Raw.Any() ? Task.FromResult(UsageError()) : WriteEnrichmentAsync(settings, EnrichmentMode.Review, token))
                 .WithDescription("Review unresolved plays, conflicting identities and cached evidence offline.");
             config.AddAsyncDelegate<Settings>("inventory", (context, settings, token) =>
                     context.Remaining.Raw.Any()
@@ -102,19 +102,24 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
     private async Task<int> WritePlanAsync(PlanSettings settings, CancellationToken token)
     {
         var (input, plan) = await PrepareAsync(settings, token);
+        var replay = await new Enrichment().RunAsync(plan, settings.Cache, EnrichmentMode.Offline, token);
+        var requests = PlannedRequest.FromOfflineRun(replay, token);
+        var suppliedReleases = plan.ReleaseIds.ToHashSet();
         var report = new
         {
             SchemaVersion = 2, input.Sources, input.Diagnostics,
             Plan = new
             {
                 plan.Occurrences, plan.TrackKeys,
-                Releases = new Enrichment().DescribePlan(plan, settings.Cache, token),
+                Releases = requests.Where(r => r.Entity == "release" && r.EntityId is { } id && suppliedReleases.Contains(id))
+                    .Select(r => new PlannedLookup(r.EntityId!.Value, r.Action, r.CachedStatus)),
+                Requests = requests,
                 Skipped = plan.Events.Where(e => e.Issue is not null && e.Issue.Status != MatchStatus.MissingReleaseId)
                     .Select(e => new { e.Event.Source, e.Event.RowNumber, e.Issue })
             }
         };
         await WriteJsonAsync(report, token);
-        return input.Diagnostics.Count == 0 ? 0 : 1;
+        return input.Diagnostics.Count == 0 && !replay.HasErrors ? 0 : 1;
     }
 
     private static async Task<(ImportResult, ReleasePlan)> PrepareAsync(PlanSettings settings, CancellationToken token)
@@ -126,12 +131,12 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
         return (input, plan);
     }
 
-    private async Task<int> WriteEnrichmentAsync(PlanSettings settings, EnrichmentMode mode, bool review, CancellationToken token)
+    private async Task<int> WriteEnrichmentAsync(PlanSettings settings, EnrichmentMode mode, CancellationToken token)
     {
         var (input, plan) = await PrepareAsync(settings, token);
         var result = await new Enrichment().RunAsync(plan, settings.Cache, mode, token);
         var coverage = MatchCoverage.Create(result.Mappings, token);
-        if (review)
+        if (mode == EnrichmentMode.Review)
         {
             await WriteJsonAsync(new { SchemaVersion = 1, input.Sources, input.Diagnostics, Coverage = coverage,
                 result.Lookups, Items = coverage.Review(result.Mappings, token) }, token);
@@ -180,7 +185,7 @@ public sealed class InventoryCommand(IAnsiConsole console, TextWriter error)
         public bool Offline { get; init; }
 
         [CommandOption("--refresh")]
-        [Description("Request fresh release metadata and update the cache.")]
+        [Description("Request fresh metadata for the lookups and searches used in this run.")]
         public bool Refresh { get; init; }
 
         internal EnrichmentMode Mode => Offline ? EnrichmentMode.Offline : Refresh ? EnrichmentMode.Refresh : EnrichmentMode.Online;

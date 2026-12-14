@@ -23,7 +23,11 @@ internal sealed class MetadataSearch(LookupSession session)
             requests.Add(request.Path);
             session.Checkpoint(doc, [], token);
             if (doc.Value is not { } page)
+            {
+                if (offset > 0 && doc.Report.Status is LookupStatus.OfflineMiss or LookupStatus.NotFound)
+                    return Incomplete("A later search page is unavailable. The candidate list is incomplete.", candidates);
                 return new(null, Enrichment.Unresolved(doc.Report) with { EntityCandidates = candidates });
+            }
 
             var hits = (release ? page.Releases : page.Recordings)!;
             bool repeatedId = false;

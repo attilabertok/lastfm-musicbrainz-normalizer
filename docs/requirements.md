@@ -28,7 +28,7 @@ Build an offline-capable CLI for metadata enrichment, then duration-weighted ana
 
 ## Acceptance examples across milestones
 
-Milestone 1 covers import and inventory (R1 and R2). Milestone 2 covers release request planning and matching (R3), per-release checkpoints and offline replay (the release slice of R5 and R9). In the five-play example the CLI plans one release lookup and retains two track keys. Duration aggregation and the remaining resolution paths follow the [roadmap](roadmap.md).
+Milestone 1 covers import and inventory (R1 and R2). Milestone 2 covers release planning and matching (R3) with checkpoints and offline replay. Milestone 3 adds recording lookup and search (R4), reviewable evidence and dry-run fallback planning (R5 and R9), and versioned manual mappings (the identity-mapping portion of R10). Duration aggregation and historical adjustments follow the [roadmap](roadmap.md).
 
 | Given | When | Then |
 |---|---|---|
@@ -39,6 +39,8 @@ Milestone 1 covers import and inventory (R1 and R2). Milestone 2 covers release 
 | Release track has 240000 ms; same recording has 245000 ms | Resolve verified track | Use 240000 ms, record source as release track |
 | Two plays of a 240000 ms track, one unknown | Aggregate | 480000 ms known, coverage 2/3; unknown is not a zero-duration play |
 | Two releases with identical titles and incompatible artist IDs | Resolve | Conflict remains unresolved pending review |
+| The cached search for those releases is 25 hours old | Review offline | Retain both candidates and their original retrieval time, and flag the lookup as stale |
+| Two plays share a recording ID and album title, without a release ID | Plan with a cold cache | Show one recording lookup followed by conditional release and recording searches |
 | Cached release response and interrupted previous run | Resume | No new request for that successful cached response |
 | 503 then success | Retry | Shared gate and backoff apply; retry count is bounded |
 | 404, malformed GUID, or missing length | Enrich | Distinct diagnostic outcomes; no fabricated metadata |

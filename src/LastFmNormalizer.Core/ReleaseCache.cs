@@ -3,7 +3,11 @@ using Microsoft.Data.Sqlite;
 
 namespace LastFmNormalizer.Core;
 
-internal sealed record CacheEntry(string Revision, DateTimeOffset RetrievedAt, bool Found, string? Body);
+internal sealed record CacheEntry(string Revision, DateTimeOffset RetrievedAt, bool Found, string? Body)
+{
+    public bool IsStale(MetadataRequest request, DateTimeOffset now) =>
+        (!Found || request.Id is null) && now - RetrievedAt >= TimeSpan.FromDays(1);
+}
 
 internal sealed class ReleaseCache : IDisposable
 {
@@ -48,18 +52,16 @@ internal sealed class ReleaseCache : IDisposable
     }
 
     // A null body is a 404. The key versions both the wire projection and the matching rules.
-    public CacheEntry? Find(MetadataRequest request, DateTimeOffset now, bool includeBody)
+    public CacheEntry? Find(MetadataRequest request, bool includeBody)
     {
         if (connection is null) return null;
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT revision, retrieved_ms, body IS NOT NULL, CASE WHEN $includeBody THEN body END
-            FROM lookup_cache WHERE request = $key AND ((body IS NOT NULL AND $permanent) OR retrieved_ms > $cutoff)
+            FROM lookup_cache WHERE request = $key
             """;
         command.Parameters.AddWithValue("$key", request.CacheKey);
-        command.Parameters.AddWithValue("$permanent", request.Id.HasValue);
         command.Parameters.AddWithValue("$includeBody", includeBody);
-        command.Parameters.AddWithValue("$cutoff", now.ToUnixTimeMilliseconds() - (long)TimeSpan.FromDays(1).TotalMilliseconds);
         using var reader = command.ExecuteReader();
         return reader.Read() ? new(reader.GetString(0), DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(1)),
             reader.GetBoolean(2), reader.IsDBNull(3) ? null : reader.GetString(3)) : null;

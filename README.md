@@ -2,7 +2,7 @@
 
 A local-first .NET CLI for enriching Last.fm listening history with MusicBrainz metadata, resolving recording identities, release dates and track durations, and producing reproducible listening statistics.
 
-The CLI imports scrobbles, inventories their supplied IDs, plans release lookups and matches plays to tracks on verified MusicBrainz releases. A local SQLite cache supports offline enrichment and interrupted runs.
+The CLI imports scrobbles, inventories their supplied IDs and matches plays to MusicBrainz release tracks or recordings. A local SQLite cache supports dry-run planning, offline enrichment, review and interrupted runs.
 
 ## Run the inventory
 
@@ -35,17 +35,28 @@ dotnet run --project src/LastFmNormalizer.Cli -- plan tests/fixtures/scrobbles.j
 dotnet run --project src/LastFmNormalizer.Cli -- enrich tests/fixtures/scrobbles.json --cache cache/releases.db --offline
 ```
 
-The synthetic fixture plans one release lookup for three plays and two track keys. With an empty cache the offline command reports three `offlineMiss` mappings and zero HTTP requests.
+With an empty cache, the fixture plans one shared release lookup for three plays and two track keys. In `plan.requests`, later recording lookups and searches have `conditional: true` when an earlier response could resolve the play. Offline enrichment reports three `offlineMiss` mappings and zero HTTP requests.
 
-To look up the release IDs in your own export, run the following command. It sends the distinct release MBIDs to MusicBrainz. The export rows and timestamps stay local.
+To enrich your own export online, run the following command. ID lookups send release or recording MBIDs. Fallback searches send the artist and relevant album or track names. Export rows and timestamps stay local.
 
 ```sh
 dotnet run --project src/LastFmNormalizer.Cli -- enrich path/to/export.json --cache cache/releases.db
 ```
 
-Each successful response or HTTP 404 is committed with its track evidence. After Ctrl+C, repeat the command with the same cache to resume. Successful lookups are reused until an explicit `--refresh`. A 404 is reused for 24 hours. The default cache is `LastFmNormalizer/cache.db` under the current user's local application-data directory. Use one online process per public IP.
+After Ctrl+C, repeat the command with the same cache to resume. Successful ID lookups remain current until an explicit `--refresh`. Search pages and HTTP 404s remain current for 24 hours. The default cache is `LastFmNormalizer/cache.db` under the current user's local application-data directory. Use one online process per public IP.
 
 An enrichment report with unresolved tracks or offline misses exits 0. Import diagnostics, service failures or local I/O errors give exit 1. Usage errors give exit 2 and cancellation gives exit 130. The [data contract](docs/data-contract.md) describes the statuses, evidence and duration fields.
+
+## Review unresolved plays
+
+`review` reads the last cached evidence, including older search results. Each item lists its candidates, the occurrences it affects and a `scope` you can copy into a local mappings file. Lookups include the retrieval time and mark expired evidence with `isStale`.
+
+```sh
+dotnet run --project src/LastFmNormalizer.Cli -- review tests/fixtures/scrobbles.json --cache cache/releases.db
+dotnet run --project src/LastFmNormalizer.Cli -- enrich tests/fixtures/scrobbles.json --offline --cache cache/releases.db --mappings private/mappings.json
+```
+
+For the second command, save the [synthetic mappings example](docs/data-contract.md#manual-mappings-json-v1) as `private/mappings.json`. It assigns the fixture's Second Movement to a recording. The enrichment report counts that play under `coverage.rows.manual` and preserves the original event. Run `review` again with the same `--mappings` option to see the remaining items. Keep your mappings file outside the export directory.
 
 ## Run a test project
 
